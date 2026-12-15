@@ -136,6 +136,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg["motion"]["livello"] = args.motion
     if args.demo:
         cfg["weather"]["demo"] = True
+        cfg["github"]["demo"] = True
     if args.web is not None:
         cfg["sim"]["web_port"] = args.web
     if args.touch_debug:

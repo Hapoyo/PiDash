@@ -53,3 +53,26 @@ def weather_data() -> dict[str, Any]:
                   "sunrise": ["2026-09-23T06:52"], "sunset": ["2026-09-23T18:59"],
                   "daylight_duration": [43620.0], "sunshine_duration": [36900.0]},
     }
+
+
+def github_data() -> tuple[list[Any], datetime]:
+    """Progetti finti per la scheda GitHub, relativi all'istante delle anteprime (24/09/2026 07:42)."""
+    from .widgets.github import Repo
+    base = datetime(2026, 9, 24, 7, 42)
+
+    def fa(**kw: float) -> datetime:
+        return (base - timedelta(**kw)).astimezone()
+
+    repos = [
+        Repo("pidash", "Hapoyo/pidash", fa(hours=2), "aggiungi la scheda dei progetti", 2, 1,
+             "provare la scheda progetti sul pi con il token"),
+        Repo("posaboe", "Hapoyo/posaboe", fa(days=3, hours=4),
+             "boe: correggi il raggio della linea di partenza", 4, 0,
+             "collegare il gps del gommone del comitato e provare in acqua"),
+        Repo("sito-cvv", "Hapoyo/sito-cvv", fa(days=6), "pagina pidash con l'animazione 3d", 0, 2,
+             ""),
+        Repo("stazione-vento", "Hapoyo/stazione-vento", fa(days=19),
+             "prima bozza del cablaggio dell'anemometro", 1, 0,
+             "ordinare l'anemometro a coppe e il convertitore adc"),
+    ]
+    return repos, fa(minutes=6)

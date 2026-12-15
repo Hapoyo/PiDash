@@ -86,7 +86,7 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(cfg["display"]["driver"], "fb")
         # timer e sveglia non ci sono: si aggiungono dalla scheda "+"
         self.assertEqual([p["name"] for p in cfg["pages"]], ["Home", "Meteo", "Sistema", "+"])
-        self.assertEqual(cfg["new"]["tipi"], ["timer", "alarm", "needle"])  # catalogo del "+"
+        self.assertEqual(cfg["new"]["tipi"], ["timer", "alarm", "needle", "github"])  # catalogo del "+"
 
     def test_local_pages_do_not_break_the_shipped_config(self) -> None:
         """Uno schedario personale (senza "+") resta valido: solo un avviso nel log."""
@@ -675,7 +675,7 @@ class TestPageEditing(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             app = self._app(tmp)
             plus = app.pages[-1].widget
-            self.assertEqual([v.label for v in plus.voci()], ["timer", "sveglia", "needle"])
+            self.assertEqual([v.label for v in plus.voci()], ["timer", "sveglia", "needle", "github"])
             self.assertEqual({v.azione for v in plus.voci()}, {"add"})
             app.close()
 
@@ -1736,7 +1736,7 @@ class TestScreenshots(unittest.TestCase):
                                         Path(tmp))
             self.assertEqual([p.name for p in paths], ["avvio.png", "needle-qr.png",
                              "spegni-conferma.png", "tensione-bassa.png", "calibrazione.png",
-                             "spegnimento.png"])
+                             "spegnimento.png", "github.png"])
             for p in paths:
                 with Image.open(p) as img:
                     self.assertEqual(img.size, (480, 320))

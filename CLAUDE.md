@@ -5,7 +5,7 @@ Versione 0.10.0 · 2026-10-03
 ## 1. Scopo
 Dashboard da tavolo per Raspberry Pi 3 Model B con schermo SPI 3,5" 480×320 (ILI9486 + touch
 XPT2046): orologio, meteo e vento in nodi, timer, sveglia, statistiche del
-sistema. Schedario componibile: le pagine si aggiungono e si tolgono dalle Impostazioni
+sistema, progetti su GitHub. Schedario componibile: le pagine si aggiungono e si tolgono dalle Impostazioni
 (scheda `new`, linguetta con l'ingranaggio), che regolano anche luminosità, touch e spegnimento.
 Unico stile: pannelli arrotondati a colori su fondo scuro, numeri in Space Grotesk,
 microetichette in Space Mono.
@@ -45,7 +45,7 @@ dash/astro.py          alba/tramonto calcolati in locale (NOAA semplificato, ±1
 dash/sysinfo.py        CPU/RAM/disco/temperatura/uptime/IP da /proc e /sys
 dash/inputs.py         Event, tastiera (stdin), pulsanti GPIO, touch evdev, cicalino
 dash/display/          base.py, sim.py (PNG + pagina web), fb.py (/dev/fbN)
-dash/widgets/          dati e stato: clock, weather, timer, alarm, system, needle, new (nessun disegno);
+dash/widgets/          dati e stato: clock, weather, timer, alarm, system, needle, github, new (nessun disegno);
                        calibrate.py = procedura a quattro croci (`TouchWizard`, `solve`)
 docs/                  installazione.md (guida), hardware.md (pin, overlay, SPI), decisioni.md
 fonts/                 Space Grotesk, Space Mono (OFL) + licenze
@@ -65,7 +65,7 @@ tests/                 unittest
 - Un fotogramma: `python -m dash --once --demo --driver sim --page 2` → `out/frame.png`
 - Anteprime README: `TZ=Europe/Rome python -m dash --screenshots docs/img` → `docs/img/NN-pagina.png`,
   le schermate di sistema (`avvio`, `needle-qr`, `spegni-conferma`, `tensione-bassa`, `calibrazione`,
-  `spegnimento`)
+  `spegnimento`), la scheda GitHub (`github.png`, schedario di `preview.GITHUB_PAGES`)
   e `docs/img/animazione.gif` (dati demo, posizione fissa, istante 24/09/2026 07:42, nessuna rete,
   indirizzo voce d'esempio `preview.DEMO_VOCE_URL`).
   Rigenerarle quando cambia il disegno.
@@ -75,6 +75,8 @@ tests/                 unittest
 - Installazione sul Raspberry: [docs/installazione.md](docs/installazione.md)
 - Aggiornare il Pi: `~/pi-dash/scripts/aggiorna.sh [--no-test]` (segue il ramo in uso, di norma `main`)
 - Servizio: `scripts/installa-servizio.sh` (mai `sed -i` sul file in Git)
+- GitHub: scheda opzionale (`github` in config); token facoltativo solo in `config.local.json`, mai in
+  `config.json` né in Git; prossimo passo da `PROSSIMO.md` nel repository; guida § 5.14
 - Luci Hue: `python -m dash --hue-registra [IP]` (premi il tasto del bridge), guida § 5.10; la chiave sta
   solo in `config.local.json` (600), mai in `config.json` né in Git
 - Needle (modello per function calling): `scripts/installa-needle.sh [~/needle]`, guida in
@@ -153,4 +155,6 @@ Scelte prese e motivi (schedario, meteo, posizione, animazioni, configurazione, 
 - **Framebuffer**: `/dev/fb1`, memoria dello schermo scritta direttamente, senza desktop.
 - **Impostazioni**: pagina `new` (nome "+" nei config): schede, luminosità, touch, spegnimento.
 - **BeaconDB**: servizio libero di posizione da reti Wi-Fi (formato Mozilla Location Service).
+- **Prossimo passo**: prima riga utile di `PROSSIMO.md` in un repository, mostrata dalla scheda GitHub.
+- **Fermo**: progetto senza push da più di `github.fermo_giorni` giorni (pannello rosa).
 - **NMEA**: frasi di testo dei ricevitori GPS (`$GPRMC`, `$GNGGA`).

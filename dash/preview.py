@@ -26,6 +26,7 @@ class NullDisplay(Display):
 def _demo(cfg: dict[str, Any], pages: list[dict[str, str]]) -> tuple[int, int]:
     """Meteo finto, posizione fissa, schedario dato: anteprime uguali su ogni macchina."""
     cfg["weather"]["demo"] = True
+    cfg["github"]["demo"] = True
     cfg["location"]["mode"] = "fixed"
     cfg["pages"] = [dict(p) for p in pages]
     d = cfg["display"]
@@ -40,6 +41,11 @@ SHOT_PAGES = [{"name": "Home", "widget": "clock"}, {"name": "Meteo", "widget": "
               {"name": "Timer", "widget": "timer"}, {"name": "Sveglia", "widget": "alarm"},
               {"name": "Sistema", "widget": "system"}, {"name": "Needle", "widget": "needle"},
               {"name": "+", "widget": "new"}]
+# Scheda GitHub nello schedario di config.json (Home, Meteo, Sistema, +) più la scheda stessa:
+# a parte, perché con tutte le pagine delle anteprime le linguette lascerebbero poco spazio.
+GITHUB_PAGES = [{"name": "Home", "widget": "clock"}, {"name": "Meteo", "widget": "weather"},
+                {"name": "Sistema", "widget": "system"}, {"name": "GitHub", "widget": "github"},
+                {"name": "+", "widget": "new"}]
 # Pagina "premi e parla" accesa come in config.json: indirizzo d'esempio, codice finto (non un segreto).
 DEMO_VOCE_URL = "https://192.168.1.23:8443/?t=esempio"
 
@@ -86,7 +92,7 @@ def save_animation(cfg: dict[str, Any], path: Path, now: datetime = SHOT_TIME,
 
 def save_system_screens(cfg: dict[str, Any], out_dir: Path, now: datetime = SHOT_TIME) -> list[Path]:
     """Schermate fuori dallo schedario e stati: avvio, QR della pagina voce, conferma di spegni,
-    tensione bassa, calibrazione, spegnimento."""
+    tensione bassa, calibrazione, spegnimento, e la scheda GitHub (`github.png`)."""
     from .inputs import Tap
     from .render import effects
     from .render.theme import unit
@@ -127,7 +133,23 @@ def save_system_screens(cfg: dict[str, Any], out_dir: Path, now: datetime = SHOT
         app.shutting_down = False
     finally:
         app.close()
+    paths.append(save_github(cfg, out_dir / "github.png", now))
     return paths
+
+
+def save_github(cfg: dict[str, Any], path: Path, now: datetime = SHOT_TIME) -> Path:
+    """Scheda GitHub con i progetti finti (`demo.github_data`), sul progetto fermo da giorni."""
+    app = App(cfg, NullDisplay(*_demo(cfg, GITHUB_PAGES)), queue.Queue())
+    try:
+        app.page_idx = next(i for i, p in enumerate(app.pages) if p.kind == "github")
+        app.page.widget.idx = 1   # posaboe: prossimo passo su due righe
+        for widget in app.widgets.values():
+            if isinstance(widget, SystemWidget):
+                widget.load_demo()
+        app.renderer.render(app, now).save(path, optimize=True)
+    finally:
+        app.close()
+    return path
 
 
 def save_screenshots(cfg: dict[str, Any], out_dir: Path, now: datetime = SHOT_TIME) -> list[Path]:

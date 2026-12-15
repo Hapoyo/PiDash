@@ -6,6 +6,18 @@ Scelte prese e motivi. Da leggere prima di cambiare il comportamento di una part
 le regole operative stanno in [CLAUDE.md](../CLAUDE.md).
 
 ## 1. Decisioni
+- Scheda GitHub (`widgets/github.py`, `render/pages/github.py`): API REST di GitHub con `urllib`,
+  senza librerie nuove, in un thread come il meteo; l'ultimo stato resta a video (e in
+  `out/github_cache.json`) se la rete manca o si supera il limite. Il token è facoltativo perché
+  per i repository pubblici basta l'API anonima (60 richieste l'ora: 1 + 3 per progetto a giro,
+  quindi con 4 progetti l'aggiornamento non scende sotto i 15 minuti senza token); se c'è, sta
+  solo in `config.local.json`, come la chiave Hue, e non entra in errori, log o schermo. Niente
+  "modifiche non caricate": dal Pi non si vedono le copie locali degli altri computer, e GitHub
+  sa solo ciò che è stato caricato. Il prossimo passo è un file nel repository (`PROSSIMO.md`)
+  invece di una voce di configurazione, così si scrive dove si lavora, viaggia con il codice e
+  si aggiorna con un commit. Issue = `open_issues_count` meno le PR aperte, perché GitHub conta
+  le PR fra le issue. Scelta del progetto per nome, non per posizione: se un altro repository
+  sale in cima dopo un push, la scheda resta su quello che si stava guardando.
 - Needle (`widgets/needle.py`, `render/pages/needle.py`): il modello gira in un **servizio
   systemd separato** (`systemd/needle.service`), non dentro pi-dash, perché è un binario nativo
   con la sua RAM (75 MB, limite 300 MB) e un crash non deve fermare lo schermo. Ascolta solo su
