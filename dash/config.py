@@ -34,7 +34,10 @@ DEFAULTS: dict[str, Any] = {
                "naviga": True, "regole": True, "azioni": [],
                "queries": ["meteo a ventotene", "timer 5 minuti", "apri la pagina sistema",
                            "vai alla home"]},
-    "new": {"tipi": ["timer", "alarm", "needle"]},
+    "github": {"utente": "", "token": "", "repos": [], "max_repo": 4, "refresh_min": 15,
+               "fermo_giorni": 14, "file": "PROSSIMO.md", "timeout_s": 10, "cache_dir": "out",
+               "demo": False},
+    "new": {"tipi": ["timer", "alarm", "needle", "github"]},
     "voce": {"porta": 0, "host": "0.0.0.0", "cert": "", "key": "", "token": ""},
     "motion": {"livello": "pieno", "fps": 8, "avvio": True},
     "backlight": {"level": 100, "mode": "auto"},
@@ -119,6 +122,7 @@ def validate(cfg: dict[str, Any], known_widgets: set[str]) -> None:
             raise ConfigError(f"voce.{chiave} deve essere una stringa")
     if vo["key"] and not vo["cert"]:
         raise ConfigError("voce.key senza voce.cert: servono entrambi (o nessuno, per l'autofirmato)")
+    _valida_github(cfg["github"])
     if cfg["clock"]["progress"] not in ("day", "daylight", "hour"):
         raise ConfigError("clock.progress deve essere 'day', 'daylight' o 'hour'")
     if not cfg["pages"]:
@@ -192,6 +196,28 @@ def load_config(path: str | Path, known_widgets: set[str]) -> dict[str, Any]:
         log.warning('nessuna scheda "+" in pages: aggiungi {"name": "+", "widget": "new"} '
                     "in %s per gestire le schede dallo schermo", local if local.exists() else p)
     return cfg
+
+
+def _valida_github(gh: dict[str, Any]) -> None:
+    """`github`: utente, token e repository per la scheda dei progetti."""
+    for chiave in ("utente", "token", "file"):
+        if not isinstance(gh.get(chiave), str):
+            raise ConfigError(f"github.{chiave} deve essere una stringa")
+    if not gh["file"].strip() or gh["file"].startswith("/"):
+        raise ConfigError("github.file deve essere un percorso nel repository (es. PROSSIMO.md)")
+    repos = gh.get("repos")
+    if not isinstance(repos, list) or not all(isinstance(r, str) and r.strip() for r in repos):
+        raise ConfigError("github.repos deve essere una lista di nomi (\"posaboe\" o \"utente/repo\")")
+    if any("/" not in r for r in repos) and not gh["utente"].strip():
+        raise ConfigError("github.repos senza \"utente/\" davanti richiede github.utente")
+    if not _intero(gh.get("max_repo"), 1, 6):
+        raise ConfigError("github.max_repo deve essere un intero da 1 a 6")
+    if not _intero(gh.get("refresh_min"), 1, 24 * 60):
+        raise ConfigError("github.refresh_min deve essere un intero di minuti (almeno 1)")
+    if not _intero(gh.get("fermo_giorni"), 1, 365):
+        raise ConfigError("github.fermo_giorni deve essere un intero da 1 a 365")
+    if not isinstance(gh.get("timeout_s"), (int, float)) or not 1 <= gh["timeout_s"] <= 60:
+        raise ConfigError("github.timeout_s deve essere un numero fra 1 e 60")
 
 
 def _intero(v: Any, minimo: int, massimo: int) -> bool:

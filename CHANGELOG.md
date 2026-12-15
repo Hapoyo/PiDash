@@ -1,6 +1,13 @@
 # Changelog
 
 ## Non rilasciato
+- **Scheda GitHub ("torre di controllo")**: nuova scheda opzionale (Impostazioni → `+ github`) con
+  i repository più recenti di `github.utente`: tempo dall'ultimo push, ultimo commit, issue e PR
+  aperte e il prossimo passo letto da `PROSSIMO.md` nel repository. Ambra se c'è stato un push
+  nelle ultime 24 h, rosa se fermo da più di `github.fermo_giorni` (14). Bottoni per scegliere il
+  progetto, tocco altrove per il seguente. Token facoltativo (privati, 5000 richieste l'ora) solo
+  in `config.local.json`; cache in `out/github_cache.json`. Guida § 5.14, anteprima
+  `docs/img/github.png`.
 - **"Meteo <città>" dal telefono**: scrivendo o dicendo `meteo Roma` (anche tra virgolette) nella
   pagina "premi e parla" la scheda meteo mostra quella città; `meteo qui` torna al luogo del
   dashboard. Scelta temporanea (non tocca `location`, si azzera al riavvio); città non trovata o

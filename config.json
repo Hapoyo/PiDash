@@ -135,11 +135,20 @@
       "vai alla home"
     ]
   },
+  "github": {
+    "utente": "Hapoyo",
+    "repos": [],
+    "max_repo": 4,
+    "refresh_min": 15,
+    "fermo_giorni": 14,
+    "file": "PROSSIMO.md"
+  },
   "new": {
     "tipi": [
       "timer",
       "alarm",
-      "needle"
+      "needle",
+      "github"
     ]
   },
   "voce": {

@@ -7,13 +7,14 @@ from ..location import Location
 from .alarm import AlarmWidget
 from .base import Widget
 from .clock import ClockWidget
+from .github import GitHubWidget
 from .needle import NeedleWidget
 from .new import ETICHETTE, NewWidget
 from .system import SystemWidget
 from .timer import TimerWidget
 from .weather import WeatherWidget
 
-WIDGET_NAMES: set[str] = {"clock", "timer", "alarm", "weather", "system", "needle", "new"}
+WIDGET_NAMES: set[str] = {"clock", "timer", "alarm", "weather", "system", "needle", "github", "new"}
 
 
 class WidgetFactory:
@@ -38,6 +39,8 @@ class WidgetFactory:
             return SystemWidget(cfg["system"])
         if kind == "needle":
             return NeedleWidget(cfg["needle"])
+        if kind == "github":
+            return GitHubWidget(cfg["github"])
         if kind == "new":
             return NewWidget(cfg.get("new") or {})
         raise ValueError(f"widget sconosciuto: {kind!r}")

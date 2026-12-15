@@ -245,7 +245,7 @@ l'ultima). Dentro, quattro righe:
 
 | Riga | Cosa fa |
 |---|---|
-| schede | `+ timer`, `+ sveglia`, `+ needle`: un tocco aggiunge la scheda; la stessa voce diventa `− timer` e la toglie |
+| schede | `+ timer`, `+ sveglia`, `+ needle`, `+ github`: un tocco aggiunge la scheda; la stessa voce diventa `− timer` e la toglie |
 | luminosità | `−` e `+` dal 10 al 100 %, a passi di 10 |
 | sistema | `calibra touch` (§ 5.4) e `spegni`: al primo tocco diventa "conferma", al secondo (entro 4 s) spegne il Raspberry |
 | tensione | grafico degli ultimi 48 minuti, una colonna al minuto: grigia se l'alimentazione è rimasta sopra 4,63 V, rosa se è scesa sotto |
@@ -281,7 +281,8 @@ Mentre la tensione è bassa, la linguetta delle Impostazioni diventa rosa con sc
 "tensione bassa", ed è visibile da ogni pagina. Rimedio: alimentatore da 5,1 V 2,5 A e cavo
 corto e spesso (i cavi sottili perdono tensione sotto carico).
 
-Le schede elencate sono quelle di `new.tipi` (`timer`, `alarm`, `needle`). Le pagine fisse — home, meteo,
+Le schede elencate sono quelle di `new.tipi` (`timer`, `alarm`, `needle`, `github`). Se il tuo
+`config.local.json` ha un suo `new.tipi`, aggiungi `"github"` a quell'elenco per vedere la voce. Le pagine fisse — home, meteo,
 sistema — stanno in `pages`: si cambiano dal file, non dal dashboard.
 
 **Se vieni da una versione precedente** e il tuo `config.local.json` contiene `pages`, le
@@ -554,6 +555,51 @@ certificato vero si ottiene con `sudo tailscale cert <pi>.<tailnet>.ts.net`; poi
 `https://<pi>.<tailnet>.ts.net:8443/`. Il certificato autofirmato dura 825 giorni (il massimo per
 iOS): per rifarlo, ad esempio dopo un cambio di IP, cancella `out/voce/` e riavvia.
 
+### 5.14 Progetti su GitHub
+La scheda **GitHub** (Impostazioni → `+ github`) mostra i tuoi repository con l'ultimo push più
+recente: per quello scelto, il tempo dall'ultimo push (`2 h`, `3 g`), l'ultimo commit, le issue e
+le pull request aperte e il **prossimo passo**. Il pannello è ambra se c'è stato un push nelle
+ultime 24 ore e rosa (con la scritta `fermo`) se non ce ne sono da più di 14 giorni. I bottoni in
+basso scelgono il progetto (il pallino ha lo stesso colore); un tocco altrove passa al seguente,
+con i pulsanti GPIO A va avanti e B torna indietro. In fondo: ora dell'ultimo aggiornamento e
+richieste all'API rimaste nell'ora.
+
+**Il prossimo passo** è la prima riga di `PROSSIMO.md` nella radice di ogni repository (i titoli
+`#` si saltano, come `-` e `[ ]` degli elenchi). Esempio:
+```markdown
+# Prossimo passo
+- collegare il gps del gommone del comitato e provare in acqua
+```
+Scrivilo quando smetti di lavorare a un progetto: la volta dopo sai da dove ripartire. Senza il
+file la scheda lo ricorda ("scrivi prossimo.md nel repository").
+
+**Configurazione** (`github` in `config.json`, utente `Hapoyo` già impostato). Per cambiare qualcosa,
+in `config.local.json`:
+```json
+{"github": {"utente": "Hapoyo", "repos": ["posaboe", "PiDash"], "fermo_giorni": 21}}
+```
+| Voce | Significato |
+|---|---|
+| `utente` | il tuo nome su GitHub |
+| `repos` | repository da mostrare, nell'ordine (`"nome"` o `"utente/nome"`); vuoto = i più recenti, senza fork e archiviati |
+| `max_repo` | quanti progetti al massimo (1–6, di serie 4) |
+| `refresh_min` | ogni quanti minuti aggiornare (di serie 15; senza token almeno 15) |
+| `fermo_giorni` | dopo quanti giorni senza push il progetto diventa rosa (di serie 14) |
+| `file` | nome del file del prossimo passo (di serie `PROSSIMO.md`) |
+| `token` | facoltativo, vedi sotto; solo in `config.local.json` |
+
+**Token (facoltativo, ma serve per i privati).** Senza token GitHub concede 60 richieste l'ora e
+si vedono solo i repository pubblici (PiDash, per esempio, è privato); ogni aggiornamento ne usa 1 più 3 per progetto. Con un token si vedono anche
+i privati e il limite sale a 5000. Su GitHub: **Settings → Developer settings → Personal access
+tokens → Fine-grained tokens → Generate new token**, accesso ai repository che vuoi, permessi in
+**sola lettura** per *Contents*, *Issues*, *Pull requests* e *Metadata*. Poi sul Pi:
+```bash
+nano ~/pi-dash/config.local.json      # aggiungi "github": {"token": "github_pat_..."}
+sudo systemctl restart pi-dash
+```
+Il token sta solo in `config.local.json` (permessi 600, fuori da Git) e non compare mai sullo
+schermo né nei log. Senza rete resta visibile l'ultimo stato (cache in `out/github_cache.json`).
+
 ## 6. Comandi di tutti i giorni
 Nome del servizio: `pi-dash`.
 
@@ -645,6 +691,8 @@ Se continui a installare dallo zip:
 | Scheda Needle "offline" | `systemctl status needle`; se manca, `scripts/installa-needle.sh` (§ 5.9); log: `sudo journalctl -u needle -n 50` |
 | Il telefono non apre la pagina "premi e parla" | stessa rete Wi-Fi del Pi; indirizzo dal QR (tocco sul bot); avviso sul certificato: § 5.13 punto 3; "codice mancante o sbagliato": inquadra di nuovo il QR |
 | Il bottone "premi e parla" è spento | pagina in HTTP perché manca `openssl` (`sudo apt install -y openssl`, poi riavvia), oppure Firefox per Android: usa la tastiera |
+| Scheda GitHub: "limite di richieste raggiunto" | senza token sono 60 richieste l'ora: aggiungi un token (§ 5.14) o meno progetti (`max_repo`) |
+| Scheda GitHub: "token non valido o scaduto" | il token è scaduto o revocato: creane uno nuovo (§ 5.14) |
 | Luci: "bridge non risponde" | bridge spento o fuori rete; se ha cambiato indirizzo pi-dash lo ritrova da solo; "chiave rifiutata dal bridge": rifai `--hue-registra` (§ 5.10) |
 | "spegni non consentito" | lancia `scripts/installa-servizio.sh` (installa la regola per lo spegnimento) |
 | Località sbagliata (es. Lavinio invece di Gaeta) | posizione da IP: § 5.8 (Wi-Fi, GPS o coordinate fisse) |

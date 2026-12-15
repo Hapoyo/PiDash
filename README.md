@@ -3,7 +3,7 @@
 > Versione 0.10.0 · 2026-10-03
 
 Cruscotto da tavolo per Raspberry Pi con schermo touch SPI da 3,5": ora, meteo con vento in nodi,
-timer, sveglia e stato del sistema, in un'interfaccia a schedario. Si comanda anche a voce dal telefono, con un modello locale che avvia timer e
+timer, sveglia, stato del sistema e dei tuoi progetti su GitHub, in un'interfaccia a schedario. Si comanda anche a voce dal telefono, con un modello locale che avvia timer e
 sveglie e accende le luci Philips Hue.
 
 [![test](https://github.com/Hapoyo/PiDash/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Hapoyo/PiDash/actions/workflows/test.yml)
@@ -22,7 +22,9 @@ sveglie e accende le luci Philips Hue.
 > when the supply voltage drops below 4.63 V. Location comes from GPS, nearby Wi-Fi networks or
 > the IP address. An optional Needle tab runs a small local function-calling model: Italian
 > phrases, typed on screen or spoken into a phone through a push-to-talk page reached by QR
-> code, start timers, set alarms, open pages and drive Philips Hue lights. The on-screen text and the documentation below are in Italian; installation
+> code, start timers, set alarms, open pages and drive Philips Hue lights. An optional GitHub
+> tab shows your latest repositories: last push and commit, open issues and pull requests, the
+> next step written in each repo's `PROSSIMO.md`, and turns pink when a project has stalled. The on-screen text and the documentation below are in Italian; installation
 > is covered in [section 4](#4-installazione).
 
 ## 1. Caratteristiche
@@ -41,6 +43,10 @@ sveglie e accende le luci Philips Hue.
   interprete di frasi che capisce da solo timer, sveglie e luci ("timer un quarto d'ora",
   "svegliami alle 7 nei giorni feriali", "luce calda in soggiorno"). Azioni personalizzate: una
   parola ("buonanotte") avvia insieme timer, sveglia, luci e pagina. Un bot animato mostra lo stato.
+- **Progetti su GitHub** ("torre di controllo"): scheda opzionale con i tuoi repository più
+  recenti, tempo dall'ultimo push, ultimo commit, issue e pull request aperte e il **prossimo
+  passo** scritto in `PROSSIMO.md` in ogni repository. Un progetto fermo da più di due settimane
+  diventa rosa; un tocco passa al progetto seguente. Token facoltativo, anche per i privati.
 - **Parla dal telefono**: un tocco sul bot mostra un QR; il telefono apre una pagina "premi e
   parla" in HTTPS, riconosce la voce e manda al Pi solo il testo. Protetta da un codice d'accesso
   creato al primo avvio.
@@ -67,6 +73,7 @@ sveglie e accende le luci Philips Hue.
 | 004 | Sveglia | a scelta | prossima sveglia, stato, sveglie per giorno della settimana |
 | 005 | Sistema | sempre | CPU, RAM, disco, storici di CPU e rete, host, IP, temperatura, uptime |
 | 006 | Needle | a scelta | modello locale [Needle](https://github.com/cactus-compute/needle) (function calling): esito dell'ultima frase, bot che mostra lo stato del modello, bottoni con le frasi da provare; esegue timer, sveglie, pagine e luci Philips Hue; un tocco sul bot mostra il QR della pagina "premi e parla" |
+| — | GitHub | a scelta | repository più recenti: tempo dall'ultimo push e ultimo commit, issue e pull request aperte, prossimo passo da `PROSSIMO.md`, bottoni per passare da un progetto all'altro; rosa se fermo da più di 14 giorni |
 | ⚙ | Impostazioni | sempre | schede opzionali, luminosità, calibrazione del tocco, spegnimento, grafico della tensione di alimentazione |
 
 | 001 · Home | 002 · Meteo |
@@ -76,8 +83,8 @@ sveglie e accende le luci Philips Hue.
 | ![Timer](docs/img/03-timer.png) | ![Sveglia](docs/img/04-sveglia.png) |
 | **005 · Sistema** | **006 · Needle** |
 | ![Sistema](docs/img/05-sistema.png) | ![Needle](docs/img/06-needle.png) |
-| **⚙ · Impostazioni** | |
-| ![Impostazioni](docs/img/07-new.png) | |
+| **⚙ · Impostazioni** | **GitHub · progetti** |
+| ![Impostazioni](docs/img/07-new.png) | ![GitHub](docs/img/github.png) |
 
 Schermate fuori dallo schedario:
 

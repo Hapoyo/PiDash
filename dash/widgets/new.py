@@ -22,8 +22,9 @@ ETICHETTE: dict[str, str] = {
     "weather": "Meteo",
     "system": "Sistema",
     "needle": "Needle",
+    "github": "GitHub",
 }
-ORDINE = ("timer", "alarm", "needle")  # schede opzionali: le altre pagine stanno in config.json
+ORDINE = ("timer", "alarm", "needle", "github")  # schede opzionali: le altre pagine stanno in config.json
 CONFERMA_S = 4.0             # tempo per il secondo tocco su "spegni"
 
 
