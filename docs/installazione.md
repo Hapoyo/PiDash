@@ -653,7 +653,7 @@ un codice d'accesso lungo, creato al primo avvio in `config.local.json` (`termin
    Un tocco su un file lo scarica sul telefono; **carica** manda uno o più file del telefono nella
    cartella aperta (fino a 1 GB; il file vecchio viene sostituito solo a caricamento completo);
    **+ cartella** ne crea una. Servono la chiave (punto 4) e un dispositivo Linux (Raspberry,
-   NAS, PC con Linux): l'elenco usa `find` di GNU.
+   NAS, PC con Linux o Windows): su Linux l'elenco usa `find` di GNU, su Windows PowerShell.
 
 **PC con Windows.** Serve il "Server OpenSSH" (Impostazioni di Windows → funzionalità
 facoltative) avviato. Il nome utente è quello dopo la barra in `whoami`; gli spazi sono ammessi.
@@ -665,7 +665,7 @@ echo CHIAVE>>%ProgramData%\ssh\administrators_authorized_keys
 icacls %ProgramData%\ssh\administrators_authorized_keys /inheritance:r /grant *S-1-5-32-544:F /grant *S-1-5-18:F
 ```
 Se l'utente non è amministratore la chiave va invece in `%USERPROFILE%\.ssh\authorized_keys`.
-Con Windows funziona il terminale, non la vista dei file. Chi usa il terminale di pi-dash entra
+Con la chiave autorizzata funzionano terminale e file (in PowerShell). Chi usa il terminale di pi-dash entra
 nel PC senza password.
 
 **Sulla scheda del Pi** ogni dispositivo ha un pallino: pieno crema = risponde sulla porta ssh,

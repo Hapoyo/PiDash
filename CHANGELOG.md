@@ -1,6 +1,7 @@
 # Changelog
 
 ## Non rilasciato
+- **Terminale: file su PC Windows**: sfoglia, scarica, carica e nuova cartella tramite PowerShell.
 - **Niente scritte del kernel sullo schermo**: "Undervoltage detected!" non copre più il dashboard.
   `scripts/console-silenziosa.sh` imposta `kernel.printk = 1` (e `loglevel=1`); il messaggio resta nel
   registro. Dopo l'aggiornamento: lanciare di nuovo lo script.

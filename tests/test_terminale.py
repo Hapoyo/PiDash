@@ -148,6 +148,31 @@ class TestFileInLocale(unittest.TestCase):
         self.assertEqual((rc, dest.read_bytes()), (0, b"nuovo"))
 
 
+class TestFileSuWindows(unittest.TestCase):
+    def setUp(self) -> None:
+        self.srv = te.TerminaleServer(TOKEN, te.Rubrica({}), None)
+        self.pc = te.Host("pc", "pc", "192.168.1.20")
+
+    def test_riconosce_windows_una_volta_sola(self) -> None:
+        with mock.patch.object(self.srv, "esegui", return_value=(0, b"Windows_NT $env:OS\r\n", "")) as e:
+            self.assertTrue(self.srv.windows(self.pc))
+            self.assertTrue(self.srv.windows(self.pc))
+        self.assertEqual(e.call_count, 1)
+
+    def test_linux_e_host_spento(self) -> None:
+        with mock.patch.object(self.srv, "esegui", return_value=(255, b"", "timed out")):
+            self.assertFalse(self.srv.windows(self.pc))
+        with mock.patch.object(self.srv, "esegui", return_value=(0, b"%OS% :OS\n", "")):
+            self.assertFalse(self.srv.windows(self.pc))
+
+    def test_percorso_mai_nel_comando_in_chiaro(self) -> None:
+        cattivo = "a'; Remove-Item x; '"
+        comando = te.windows_elenco(cattivo)
+        script = base64.b64decode(comando.split()[-1]).decode("utf-16-le")
+        self.assertNotIn("Remove-Item x", script)
+        self.assertLess(len(te.windows_carica("C:/" + "x" * 255, 10)), 8000)   # limite di cmd
+
+
 class TestSessione(unittest.TestCase):
     def test_shell_vera_in_un_pseudo_terminale(self) -> None:
         s = te.Sessione("s1", "prova", "pi", ["sh"], None, cols=77, rows=21)

@@ -381,6 +381,58 @@ def comando_carica(destinazione: str, n: int) -> str:
             f"mv -f -- \"$t\" {q}")
 
 
+# --- file su Windows ------------------------------------------------------------------
+# Il server OpenSSH di Windows non ha `find`, `cat` e `mv`: gli stessi quattro comandi in
+# PowerShell, con la stessa uscita e gli stessi codici. Lo script viaggia in base64 (nessun
+# problema di virgolette fra cmd e PowerShell), e così i percorsi dentro lo script.
+def _powershell(script: str) -> str:
+    testa = "$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';"
+    codice = base64.b64encode((testa + script).encode("utf-16-le")).decode("ascii")
+    return "powershell -NoProfile -NonInteractive -EncodedCommand " + codice
+
+
+def _ps(testo: str) -> str:
+    """Espressione PowerShell che vale `testo`, qualunque carattere contenga."""
+    b = base64.b64encode(testo.encode("utf-8")).decode("ascii")
+    return f"[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{b}'))"
+
+
+def windows_elenco(percorso: str) -> str:
+    return _powershell(
+        f"try{{$p={_ps(percorso)};if(-not $p){{$p=$env:USERPROFILE}};"
+        "if($p -match '^[A-Za-z]:$'){$p+='/'};$d=Get-Item -LiteralPath $p -Force;"
+        "if(-not $d.PSIsContainer){exit 3};$z=[string][char]0;$t=[string][char]9;"
+        "$r=($d.FullName -replace '\\\\','/')+$z;"
+        f"Get-ChildItem -LiteralPath $d.FullName -ErrorAction SilentlyContinue|Select-Object -First {MAX_VOCI}|"
+        "ForEach-Object{$k='f';$n=$_.Length;if($_.PSIsContainer){$k='d';$n=0};"
+        "$m=([DateTimeOffset]$_.LastWriteTimeUtc).ToUnixTimeSeconds();$r+=$k+$t+$n+$t+$m+$t+$_.Name+$z};"
+        "$b=[Text.Encoding]::UTF8.GetBytes($r);[Console]::OpenStandardOutput().Write($b,0,$b.Length)"
+        "}catch{exit 3}")
+
+
+def windows_scarica(percorso: str) -> str:
+    return _powershell(
+        f"try{{$f=[IO.File]::OpenRead({_ps(percorso)});$o=[Console]::OpenStandardOutput();"
+        "$f.CopyTo($o);$o.Flush();$f.Close()}catch{exit 1}")
+
+
+def windows_carica(destinazione: str, n: int) -> str:
+    """Come `comando_carica`: file temporaneo, controllo dei byte, poi sostituzione."""
+    return _powershell(
+        f"$d={_ps(destinazione)};$t=$d+'.pidash-tmp';try{{$f=[IO.File]::Create($t);"
+        "[Console]::OpenStandardInput().CopyTo($f);$f.Close();"
+        f"if((Get-Item -LiteralPath $t -Force).Length -ne {int(n)}){{exit 5}};"
+        "Move-Item -LiteralPath $t -Destination $d -Force}catch{exit 4}"
+        "finally{if(Test-Path -LiteralPath $t){Remove-Item -LiteralPath $t -Force}}")
+
+
+def windows_cartella(destinazione: str) -> str:
+    return _powershell(
+        f"$d={_ps(destinazione)};if(Test-Path -LiteralPath $d){{[Console]::Error.WriteLine('esiste già');exit 1}};"
+        "try{[void][IO.Directory]::CreateDirectory($d)}"
+        "catch{[Console]::Error.WriteLine('percorso non scrivibile');exit 1}")
+
+
 # --- sessioni ----------------------------------------------------------------------
 class Sessione:
     """Un programma in un pseudo-terminale, con l'uscita tenuta in memoria (gli ultimi `BUFFER`)."""
@@ -620,6 +672,7 @@ class TerminaleServer:
         self.https = tls is not None
         self._tls = tls
         self._popen = esegui
+        self._windows: dict[tuple[str, int], bool] = {}
         self._server: _Server | None = None
         self.porta = 0
         self._handler = self._crea_handler()
@@ -642,8 +695,22 @@ class TerminaleServer:
             return -1, b"", "tempo scaduto: host lento o non raggiungibile"
         return p.returncode, out, err.decode("utf-8", errors="replace")
 
+    def windows(self, h: Host) -> bool:
+        """True se l'host è un PC Windows; si chiede una volta sola (se ssh risponde)."""
+        if h.locale:
+            return False
+        chiave = (h.destinazione, h.porta)
+        if chiave not in self._windows:
+            # cmd espande %OS%, PowerShell $env:OS, sh nessuno dei due
+            rc, out, _ = self.esegui(h, "echo %OS% $env:OS")
+            if rc != 0:
+                return False
+            self._windows[chiave] = b"Windows_NT" in out
+        return self._windows[chiave]
+
     def elenco_file(self, h: Host, percorso: str) -> dict[str, Any]:
-        rc, out, err = self.esegui(h, comando_elenco(percorso))
+        comando = windows_elenco if self.windows(h) else comando_elenco
+        rc, out, err = self.esegui(h, comando(percorso))
         if rc == 3:
             raise ValueError("cartella non trovata o non leggibile")
         if rc != 0 and not out:
@@ -654,7 +721,8 @@ class TerminaleServer:
 
     def nuova_cartella(self, h: Host, cartella: str, nome: str) -> None:
         dest = unisci(cartella, nome_file(nome))
-        rc, _, err = self.esegui(h, f"mkdir -- {shlex.quote(dest)}")
+        comando = windows_cartella(dest) if self.windows(h) else f"mkdir -- {shlex.quote(dest)}"
+        rc, _, err = self.esegui(h, comando)
         if rc != 0:
             raise ValueError(errore_ssh(err, rc) if rc == 255 else "cartella non creata: " +
                              (err.strip().splitlines() or [f"errore {rc}"])[-1][:160])
@@ -847,7 +915,8 @@ class TerminaleServer:
                 if not percorso:
                     self._json(400, {"errore": "file mancante"})
                     return
-                p = srv._popen(argv_comando(h, f"cat -- {shlex.quote(percorso)}"),
+                p = srv._popen(argv_comando(h, windows_scarica(percorso) if srv.windows(h)
+                                            else f"cat -- {shlex.quote(percorso)}"),
                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                 try:
                     primo = p.stdout.read(BLOCCO)
@@ -895,7 +964,8 @@ class TerminaleServer:
                     self._json(400, {"errore": str(exc)})
                     self.close_connection = True
                     return
-                p = srv._popen(argv_comando(h, comando_carica(dest, n)), stdin=subprocess.PIPE,
+                carica = windows_carica if srv.windows(h) else comando_carica
+                p = srv._popen(argv_comando(h, carica(dest, n)), stdin=subprocess.PIPE,
                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
                 resto, ok = n, True
                 try:
