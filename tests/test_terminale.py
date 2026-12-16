@@ -46,10 +46,15 @@ class TestDispositivi(unittest.TestCase):
                              "porta": 2222, "comandi": ["uptime", "df -h"]})
         self.assertEqual(te.valida_host({"indirizzo": "192.168.1.9"})["nome"], "192.168.1.9")
 
+    def test_utente_con_spazio(self):
+        d = te.valida_host({"indirizzo": "192.168.1.20", "utente": "mario rossi"})
+        h = te.Host("pc", d["nome"], d["indirizzo"], d["utente"])
+        self.assertEqual(te.argv_sessione(h)[0][-1], "mario rossi@192.168.1.20")
+
     def test_rifiuta_opzioni_e_valori_strani(self) -> None:
         for d in ({"indirizzo": "-oProxyCommand=sh"}, {"indirizzo": ""},
                   {"indirizzo": "a b;rm"}, {"indirizzo": "x", "utente": "-l"},
-                  {"indirizzo": "x", "utente": "a b"}, {"indirizzo": "x", "porta": 0},
+                  {"indirizzo": "x", "utente": "a -b"}, {"indirizzo": "x", "porta": 0},
                   {"indirizzo": "x", "porta": True}, {"indirizzo": "x", "comandi": ["a"] * 13},
                   "stringa"):
             with self.assertRaises(ValueError, msg=str(d)):

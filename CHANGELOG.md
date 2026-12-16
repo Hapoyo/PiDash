@@ -1,6 +1,11 @@
 # Changelog
 
 ## Non rilasciato
+- **Niente scritte del kernel sullo schermo**: "Undervoltage detected!" non copre più il dashboard.
+  `scripts/console-silenziosa.sh` imposta `kernel.printk = 1` (e `loglevel=1`); il messaggio resta nel
+  registro. Dopo l'aggiornamento: lanciare di nuovo lo script.
+- **Terminale: utenti con spazio** (tipici di Windows) accettati. Guida § 5.15: come collegare un
+  PC Windows con la chiave del Pi.
 - **Terminale ssh dal telefono**: nuova scheda opzionale (Impostazioni → `+ terminale`). Un tocco
   su `>_` mostra un QR; il telefono apre una pagina servita dal Pi (HTTPS, porta 8444) con i
   dispositivi salvati, un terminale completo (xterm.js, barra con esc, tab, ctrl, alt, frecce e

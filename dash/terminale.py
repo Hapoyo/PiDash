@@ -74,7 +74,8 @@ RETI_LOCALI = tuple(ipaddress.ip_network(n) for n in (
     "::1/128", "fc00::/7", "fe80::/10"))
 
 _NOME_HOST = re.compile(r"^[A-Za-z0-9_.:\[\]%-]{1,253}$")
-_UTENTE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]{0,31}$")
+# spazi ammessi (utenti Windows, "mario rossi"), mai seguiti da "-": ssh li rifiuta
+_UTENTE = re.compile(r"^[A-Za-z_](?:[A-Za-z0-9_.-]| (?!-)){0,31}$")
 
 
 def locale(ip: str) -> bool:

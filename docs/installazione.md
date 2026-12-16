@@ -226,11 +226,22 @@ scripts/console-silenziosa.sh
 sudo reboot
 ```
 Lo script mette in `cmdline.txt` (copia in `cmdline.txt.pi-dash.bak`) `console=tty3`,
-`vt.global_cursor_default=0`, `consoleblank=0`, `loglevel=3`, `logo.nologo` e disattiva il login
+`vt.global_cursor_default=0`, `consoleblank=0`, `loglevel=1`, `logo.nologo` e disattiva il login
 sul tty1 (`getty@tty1`). A mano, gli stessi passi: `sudo systemctl disable --now getty@tty1`,
 `sudo systemctl mask getty@tty1`, poi `sudo nano /boot/firmware/cmdline.txt` (**una sola riga**:
 cambia `console=tty1` in `console=tty3` e aggiungi in fondo, dopo uno spazio,
 `vt.global_cursor_default=0 consoleblank=0`) e `sudo reboot`.
+
+**Scritta "Undervoltage detected!" sopra il dashboard.** È un messaggio del kernel, stampato sullo
+schermo, che resta finché quelle righe non vengono ridisegnate. Lo toglie lo stesso
+`scripts/console-silenziosa.sh` (vale subito, senza riavvio per questa parte). A mano:
+```
+echo 'kernel.printk = 1 4 1 3' | sudo tee /etc/sysctl.d/99-pi-dash-schermo.conf
+sudo sysctl -p /etc/sysctl.d/99-pi-dash-schermo.conf
+sudo systemctl restart pi-dash
+```
+Si nasconde solo la scritta: il messaggio resta in `journalctl -k`, l'avviso del dashboard rimane,
+e l'alimentazione va comunque sistemata (§ 5.6).
 
 Se il trattino c'è ancora: aggiorna il servizio (`scripts/installa-servizio.sh`, poi
 `sudo systemctl restart pi-dash`) e guarda il registro: `journalctl -u pi-dash -b | grep -i console`.
@@ -643,6 +654,19 @@ un codice d'accesso lungo, creato al primo avvio in `config.local.json` (`termin
    cartella aperta (fino a 1 GB; il file vecchio viene sostituito solo a caricamento completo);
    **+ cartella** ne crea una. Servono la chiave (punto 4) e un dispositivo Linux (Raspberry,
    NAS, PC con Linux): l'elenco usa `find` di GNU.
+
+**PC con Windows.** Serve il "Server OpenSSH" (Impostazioni di Windows → funzionalità
+facoltative) avviato. Il nome utente è quello dopo la barra in `whoami`; gli spazi sono ammessi.
+**copia la chiave** non funziona con Windows: la chiave si aggiunge a mano. Sul Pi leggila con
+`cat ~/.ssh/id_ed25519.pub`, poi sul PC apri il **Prompt dei comandi** (non PowerShell) come
+amministratore e incolla, mettendo la tua chiave al posto di `CHIAVE`, ogni comando su una riga:
+```
+echo CHIAVE>>%ProgramData%\ssh\administrators_authorized_keys
+icacls %ProgramData%\ssh\administrators_authorized_keys /inheritance:r /grant *S-1-5-32-544:F /grant *S-1-5-18:F
+```
+Se l'utente non è amministratore la chiave va invece in `%USERPROFILE%\.ssh\authorized_keys`.
+Con Windows funziona il terminale, non la vista dei file. Chi usa il terminale di pi-dash entra
+nel PC senza password.
 
 **Sulla scheda del Pi** ogni dispositivo ha un pallino: pieno crema = risponde sulla porta ssh,
 cerchio vuoto = non risponde, arancio = terminale aperto (controllo ogni 30 s). In alto a destra
