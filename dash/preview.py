@@ -28,6 +28,7 @@ def _demo(cfg: dict[str, Any], pages: list[dict[str, str]]) -> tuple[int, int]:
     cfg["weather"]["demo"] = True
     cfg["github"]["demo"] = True
     cfg["location"]["mode"] = "fixed"
+    cfg["terminale"]["porta"] = 0      # nessun server: la scheda usa `load_demo`
     cfg["pages"] = [dict(p) for p in pages]
     d = cfg["display"]
     if "auto" in (d["width"], d["height"]):
@@ -48,6 +49,17 @@ GITHUB_PAGES = [{"name": "Home", "widget": "clock"}, {"name": "Meteo", "widget":
                 {"name": "+", "widget": "new"}]
 # Pagina "premi e parla" accesa come in config.json: indirizzo d'esempio, codice finto (non un segreto).
 DEMO_VOCE_URL = "https://192.168.1.23:8443/?t=esempio"
+# Scheda Terminale nello schedario di config.json, come la scheda GitHub: dispositivi d'esempio,
+# indirizzo e codice finti (lunghi come quelli veri, per un QR della stessa misura).
+TERMINALE_PAGES = [{"name": "Home", "widget": "clock"}, {"name": "Meteo", "widget": "weather"},
+                   {"name": "Sistema", "widget": "system"}, {"name": "Terminale", "widget": "terminale"},
+                   {"name": "+", "widget": "new"}]
+DEMO_TERMINALE_URL = "https://192.168.1.23:8444/?t=esempio-esempio-esempio1"
+DEMO_DISPOSITIVI = [
+    {"nome": "barca", "indirizzo": "192.168.1.31", "utente": "pi", "comandi": ["vcgencmd measure_temp"]},
+    {"nome": "stazione vento", "indirizzo": "vento.local", "utente": "pi"},
+    {"nome": "nas", "indirizzo": "192.168.1.40", "utente": "admin", "porta": 2222},
+]
 
 
 def _slug(page: Page) -> str:
@@ -134,6 +146,7 @@ def save_system_screens(cfg: dict[str, Any], out_dir: Path, now: datetime = SHOT
     finally:
         app.close()
     paths.append(save_github(cfg, out_dir / "github.png", now))
+    paths += save_terminale(cfg, out_dir, now)
     return paths
 
 
@@ -150,6 +163,31 @@ def save_github(cfg: dict[str, Any], path: Path, now: datetime = SHOT_TIME) -> P
     finally:
         app.close()
     return path
+
+
+def save_terminale(cfg: dict[str, Any], out_dir: Path, now: datetime = SHOT_TIME) -> list[Path]:
+    """Scheda Terminale con dispositivi d'esempio (`terminale.png`) e con il QR di un dispositivo
+    toccato (`terminale-qr.png`): niente server, niente rete, nessun codice vero."""
+    from .widgets.terminale import TerminaleWidget
+    out_dir.mkdir(parents=True, exist_ok=True)
+    cfg["terminale"] = {**cfg["terminale"], "dispositivi": DEMO_DISPOSITIVI, "token": "", "porta": 0}
+    app = App(cfg, NullDisplay(*_demo(cfg, TERMINALE_PAGES)), queue.Queue())
+    paths: list[Path] = []
+    try:
+        app.page_idx = next(i for i, p in enumerate(app.pages) if p.kind == "terminale")
+        w = app.page.widget
+        assert isinstance(w, TerminaleWidget)
+        w.rubrica.nome_locale = "pidash"
+        w.load_demo(DEMO_TERMINALE_URL, {"barca": True, "stazione-vento": True, "nas": False})
+        for name, hit in (("terminale.png", None), ("terminale-qr.png", "host:barca")):
+            if hit:
+                w.on_hit(hit, now)
+            path = out_dir / name
+            app.renderer.render(app, now).save(path, optimize=True)
+            paths.append(path)
+    finally:
+        app.close()
+    return paths
 
 
 def save_screenshots(cfg: dict[str, Any], out_dir: Path, now: datetime = SHOT_TIME) -> list[Path]:

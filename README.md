@@ -4,7 +4,8 @@
 
 Cruscotto da tavolo per Raspberry Pi con schermo touch SPI da 3,5": ora, meteo con vento in nodi,
 timer, sveglia, stato del sistema e dei tuoi progetti su GitHub, in un'interfaccia a schedario. Si comanda anche a voce dal telefono, con un modello locale che avvia timer e
-sveglie e accende le luci Philips Hue.
+sveglie e accende le luci Philips Hue, e fa da ponte ssh: dal telefono un terminale e i file di
+tutti i dispositivi di casa.
 
 [![test](https://github.com/Hapoyo/PiDash/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Hapoyo/PiDash/actions/workflows/test.yml)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
@@ -24,7 +25,10 @@ sveglie e accende le luci Philips Hue.
 > phrases, typed on screen or spoken into a phone through a push-to-talk page reached by QR
 > code, start timers, set alarms, open pages and drive Philips Hue lights. An optional GitHub
 > tab shows your latest repositories: last push and commit, open issues and pull requests, the
-> next step written in each repo's `PROSSIMO.md`, and turns pink when a project has stalled. The on-screen text and the documentation below are in Italian; installation
+> next step written in each repo's `PROSSIMO.md`, and turns pink when a project has stalled. An
+optional Terminal tab turns the Pi into an SSH bridge for the phone: a page reached by QR code,
+local network and HTTPS only, lists saved devices and opens a full terminal (xterm.js) or a file
+browser with download and upload on each, using the Pi's own SSH keys. The on-screen text and the documentation below are in Italian; installation
 > is covered in [section 4](#4-installazione).
 
 ## 1. Caratteristiche
@@ -47,6 +51,11 @@ sveglie e accende le luci Philips Hue.
   recenti, tempo dall'ultimo push, ultimo commit, issue e pull request aperte e il **prossimo
   passo** scritto in `PROSSIMO.md` in ogni repository. Un progetto fermo da più di due settimane
   diventa rosa; un tocco passa al progetto seguente. Token facoltativo, anche per i privati.
+- **Terminale ssh dal telefono**: scheda opzionale che fa del Pi un ponte ssh, come un'app tipo
+  Termius ma fatta in casa. Dal QR il telefono apre una pagina con i dispositivi salvati, un
+  terminale completo (barra con esc, tab, ctrl, frecce e comandi rapidi) e i file (sfoglia,
+  scarica, carica). Chiavi solo sul Pi, password mai salvate; risponde solo in rete locale e in
+  HTTPS, con un codice d'accesso proprio.
 - **Parla dal telefono**: un tocco sul bot mostra un QR; il telefono apre una pagina "premi e
   parla" in HTTPS, riconosce la voce e manda al Pi solo il testo. Protetta da un codice d'accesso
   creato al primo avvio.
@@ -74,6 +83,7 @@ sveglie e accende le luci Philips Hue.
 | 005 | Sistema | sempre | CPU, RAM, disco, storici di CPU e rete, host, IP, temperatura, uptime |
 | 006 | Needle | a scelta | modello locale [Needle](https://github.com/cactus-compute/needle) (function calling): esito dell'ultima frase, bot che mostra lo stato del modello, bottoni con le frasi da provare; esegue timer, sveglie, pagine e luci Philips Hue; un tocco sul bot mostra il QR della pagina "premi e parla" |
 | — | GitHub | a scelta | repository più recenti: tempo dall'ultimo push e ultimo commit, issue e pull request aperte, prossimo passo da `PROSSIMO.md`, bottoni per passare da un progetto all'altro; rosa se fermo da più di 14 giorni |
+| — | Terminale | a scelta | dispositivi salvati con un pallino (risponde / non risponde / terminale aperto); un tocco mostra il QR della pagina ssh per il telefono, o quello che apre subito un dispositivo |
 | ⚙ | Impostazioni | sempre | schede opzionali, luminosità, calibrazione del tocco, spegnimento, grafico della tensione di alimentazione |
 
 | 001 · Home | 002 · Meteo |
@@ -95,6 +105,13 @@ Schermate fuori dallo schedario:
 | ![Tensione bassa](docs/img/tensione-bassa.png) | ![Calibrazione del touch](docs/img/calibrazione.png) |
 | **Spegnimento** | **Needle: tocco sul bot, QR per il telefono** |
 | ![Spegnimento](docs/img/spegnimento.png) | ![QR della pagina premi e parla](docs/img/needle-qr.png) |
+| **Terminale: dispositivi di casa** | **Terminale: tocco su un dispositivo, QR che lo apre** |
+| ![Scheda Terminale](docs/img/terminale.png) | ![QR del terminale di un dispositivo](docs/img/terminale-qr.png) |
+
+La pagina del terminale sul telefono: dispositivi, terminale con i tasti che mancano alla
+tastiera, file.
+
+![Pagina del terminale sul telefono](docs/img/terminale-telefono.png)
 
 Immagini a 480×320, risoluzione nativa dello schermo, generate dal codice con dati dimostrativi
 (l'indirizzo nel QR è d'esempio).
@@ -107,7 +124,7 @@ Immagini a 480×320, risoluzione nativa dello schermo, generate dal codice con d
 | Schermo | "3.5inch RPi Display" 480×320, controller ILI9486, touch XPT2046 (overlay `piscreen,drm`) |
 | Alimentatore | 5,1 V · 2,5 A |
 | Opzionali | pulsanti fisici su GPIO 5/13/19, cicalino su GPIO 26, ricevitore GPS USB |
-| Software | Python ≥ 3.11, Pillow ≥ 10.1; `openssl` per la pagina "premi e parla" in HTTPS (di norma già installato) |
+| Software | Python ≥ 3.11, Pillow ≥ 10.1; `openssl` per le pagine del telefono in HTTPS e `openssh-client` per il terminale (di norma già installati) |
 | Needle (facoltativo) | servizio [Needle](https://github.com/cactus-compute/needle) sul Pi (75 MB di RAM, ~2 s a frase); per la voce un telefono con Chrome o Safari sulla stessa rete; per le luci un bridge Philips Hue |
 | Rete | facoltativa: serve per meteo e posizione, non per ora, alba e tramonto |
 
@@ -224,6 +241,8 @@ dash/
   azioni.py       funzioni eseguibili da Needle (timer, sveglia, pagina, meteo, luci)
   frasi.py        interprete di frasi italiane e azioni personalizzate
   voce.py         pagina "premi e parla" per il telefono (HTTPS)
+  terminale.py    terminale ssh e file per il telefono (HTTPS, solo rete locale)
+  static/xterm/   xterm.js (MIT), servito dal Pi alla pagina del terminale
   qr.py           QR code senza dipendenze
   hue.py          bridge Philips Hue
   wifi.py         credenziali Wi-Fi con nmcli
@@ -249,7 +268,7 @@ da `main`, e solo se tutti i test passano. Storico delle versioni: [CHANGELOG.md
 
 | Documento | Contenuto |
 |---|---|
-| [docs/installazione.md](docs/installazione.md) | installazione, schermo, calibrazione, avvio automatico, Wi-Fi, Needle, luci Hue, voce dal telefono, aggiornamento, problemi comuni |
+| [docs/installazione.md](docs/installazione.md) | installazione, schermo, calibrazione, avvio automatico, Wi-Fi, Needle, luci Hue, voce dal telefono, terminale ssh dal telefono, aggiornamento, problemi comuni |
 | [docs/hardware.md](docs/hardware.md) | pin, overlay, alimentazione, banda del bus SPI |
 | [docs/decisioni.md](docs/decisioni.md) | scelte di progetto e motivi |
 | [CHANGELOG.md](CHANGELOG.md) | modifiche per versione |
@@ -266,6 +285,8 @@ da `main`, e solo se tutti i test passano. Storico delle versioni: [CHANGELOG.md
 - **Modello per i comandi**: [Needle](https://github.com/cactus-compute/needle) di Cactus Compute,
   installato a parte (non è nel repository).
 - **Luci**: API locale del bridge Philips Hue; ricerca del bridge tramite discovery.meethue.com.
+- **Terminale nel browser**: [xterm.js](https://xtermjs.org) e addon-fit 5.5 / 0.10, licenza MIT
+  (testo in `dash/static/xterm/LICENSE`).
 - **Caratteri**: Space Grotesk e Space Mono, SIL Open Font License 1.1 (testi in `fonts/`).
 - **Codice**: il repository non contiene ancora un file di licenza; finché non viene aggiunto,
   valgono i diritti d'autore predefiniti.

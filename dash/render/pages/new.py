@@ -90,7 +90,10 @@ def draw(cv: Canvas, b: Box, app: App, now: datetime) -> None:
     voci = widget.voci()
     riquadri = chips(rows[0], len(voci), cv.u)
     if riquadri:
-        f = fit("− sveglia", "grotesk", 600, riquadri[0].w - 2 * pad, riquadri[0].h * 0.42)
+        # stesso corpo per tutti, preso dall'etichetta più lunga (almeno "sveglia"): con più
+        # schede i bottoni si stringono e "+ terminale" deve restare dentro il suo
+        piu_lunga = max([v.label for v in voci] + ["sveglia"], key=len)
+        f = fit("− " + piu_lunga, "grotesk", 600, riquadri[0].w - 2 * pad, riquadri[0].h * 0.42)
         for voce, cb in zip(voci, riquadri):
             togli = voce.azione == "del"
             _button(cv, cb, ("− " if togli else "+ ") + voce.label, f,

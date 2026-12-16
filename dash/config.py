@@ -4,12 +4,14 @@ from __future__ import annotations
 import copy
 import json
 import logging
+import threading
 from pathlib import Path
 from typing import Any
 
 from .hue import COLORI, TEMPERATURE
 
 log = logging.getLogger(__name__)
+_SALVA = threading.Lock()   # config.local.json si scrive anche dai thread dei server (terminale)
 
 MAX_AZIONI = 30                # voci di needle.azioni
 MAX_TIMER_S = 180 * 60         # come `azioni.MAX_TIMER_MIN`
@@ -37,8 +39,9 @@ DEFAULTS: dict[str, Any] = {
     "github": {"utente": "", "token": "", "repos": [], "max_repo": 4, "refresh_min": 15,
                "fermo_giorni": 14, "file": "PROSSIMO.md", "timeout_s": 10, "cache_dir": "out",
                "demo": False},
-    "new": {"tipi": ["timer", "alarm", "needle", "github"]},
+    "new": {"tipi": ["timer", "alarm", "needle", "github", "terminale"]},
     "voce": {"porta": 0, "host": "0.0.0.0", "cert": "", "key": "", "token": ""},
+    "terminale": {"porta": 0, "host": "0.0.0.0", "locale": True, "token": "", "dispositivi": []},
     "motion": {"livello": "pieno", "fps": 8, "avvio": True},
     "backlight": {"level": 100, "mode": "auto"},
     "power": {"cmd": ["sudo", "-n", "/usr/bin/systemctl", "poweroff"], "monitor": True,
@@ -123,6 +126,7 @@ def validate(cfg: dict[str, Any], known_widgets: set[str]) -> None:
     if vo["key"] and not vo["cert"]:
         raise ConfigError("voce.key senza voce.cert: servono entrambi (o nessuno, per l'autofirmato)")
     _valida_github(cfg["github"])
+    _valida_terminale(cfg["terminale"])
     if cfg["clock"]["progress"] not in ("day", "daylight", "hour"):
         raise ConfigError("clock.progress deve essere 'day', 'daylight' o 'hour'")
     if not cfg["pages"]:
@@ -170,12 +174,13 @@ def save_local(path: str | Path, changes: dict[str, Any]) -> Path:
     si uniscono in profondità: salvare `input.touch` non cancella `input.gpio`.
     """
     local = local_path(path)
-    data = _merge(_read_json(local) if local.exists() else {}, changes)
-    tmp = local.with_suffix(f"{local.suffix}.tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    # può contenere la chiave del bridge Hue: un file nuovo nasce 600, uno esistente conserva i permessi
-    tmp.chmod(local.stat().st_mode & 0o777 if local.exists() else 0o600)
-    tmp.replace(local)  # sostituzione atomica: niente file mezzo scritto se manca corrente
+    with _SALVA:   # leggere, unire e scrivere in un colpo: due salvataggi non si perdono a vicenda
+        data = _merge(_read_json(local) if local.exists() else {}, changes)
+        tmp = local.with_suffix(f"{local.suffix}.tmp")
+        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        # può contenere la chiave del bridge Hue: un file nuovo nasce 600, uno esistente conserva i permessi
+        tmp.chmod(local.stat().st_mode & 0o777 if local.exists() else 0o600)
+        tmp.replace(local)  # sostituzione atomica: niente file mezzo scritto se manca corrente
     return local
 
 
@@ -218,6 +223,28 @@ def _valida_github(gh: dict[str, Any]) -> None:
         raise ConfigError("github.fermo_giorni deve essere un intero da 1 a 365")
     if not isinstance(gh.get("timeout_s"), (int, float)) or not 1 <= gh["timeout_s"] <= 60:
         raise ConfigError("github.timeout_s deve essere un numero fra 1 e 60")
+
+
+def _valida_terminale(te: dict[str, Any]) -> None:
+    """`terminale`: porta, codice, questo Pi sì/no e dispositivi salvati."""
+    from .terminale import MAX_HOST, valida_host
+    if isinstance(te.get("porta"), bool) or not _intero(te.get("porta"), 0, 65535):
+        raise ConfigError("terminale.porta deve essere un intero fra 0 (spento) e 65535")
+    for chiave in ("host", "token"):
+        if not isinstance(te.get(chiave), str):
+            raise ConfigError(f"terminale.{chiave} deve essere una stringa")
+    if te["token"] and len(te["token"]) < 16:
+        raise ConfigError("terminale.token troppo corto: almeno 16 caratteri (o vuoto: lo crea pi-dash)")
+    if not isinstance(te.get("locale"), bool):
+        raise ConfigError("terminale.locale deve essere true o false")
+    voci = te.get("dispositivi")
+    if not isinstance(voci, list) or len(voci) > MAX_HOST:
+        raise ConfigError(f"terminale.dispositivi deve essere una lista di al massimo {MAX_HOST} voci")
+    for i, voce in enumerate(voci, 1):
+        try:
+            valida_host(voce)
+        except ValueError as exc:
+            raise ConfigError(f"terminale.dispositivi[{i}]: {exc}") from exc
 
 
 def _intero(v: Any, minimo: int, massimo: int) -> bool:

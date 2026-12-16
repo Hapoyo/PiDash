@@ -6,6 +6,28 @@ Scelte prese e motivi. Da leggere prima di cambiare il comportamento di una part
 le regole operative stanno in [CLAUDE.md](../CLAUDE.md).
 
 ## 1. Decisioni
+- Terminale ssh dal telefono (`dash/terminale.py`, pagina in `dash/terminale_pagina.py`, scheda
+  `widgets/terminale.py` e `render/pages/terminale.py`): il Pi fa da ponte invece di un'app sul
+  telefono. Un'app nativa per iPhone richiede un Mac e Xcode; un widget della schermata Home non
+  può aprire connessioni ssh né mostrare un terminale. Una pagina web servita dal Pi va bene su
+  ogni telefono e si aggiunge alla schermata Home come un'app. Le chiavi stanno solo in `~/.ssh`
+  del Pi; le password non si salvano mai (si scrivono nel terminale, che le passa a `ssh`).
+  Terminale con `pty.fork` + `ssh` del sistema e xterm.js (MIT, in `dash/static/xterm/`, servito
+  dal Pi: funziona anche con il telefono senza internet); trasporto con long polling su HTTP/1.1
+  con connessioni riusate invece dei WebSocket, perché `http.server` non li ha e una libreria in
+  più non vale per la latenza di una LAN. Uscita tenuta 512 kB per sessione, così la pagina si
+  ricarica senza perdere il terminale; sessioni abbandonate chiuse dopo 30 minuti, al massimo 4.
+  File con `ssh … cat`/`find -printf` invece di sftp: niente parsing di `ls`, streaming senza file
+  temporanei sul Pi; il caricamento scrive un temporaneo sul dispositivo, controlla i byte e solo
+  allora rinomina. Sicurezza in tre strati, scelti perché la pagina apre una shell: solo rete
+  locale (`RETI_LOCALI`, senza 100.64/10 così nemmeno Tailscale passa: il terminale non deve
+  uscire di casa), solo HTTPS (senza certificato il server non parte), codice da 144 bit
+  separato da quello della voce (header `X-Token`; nell'indirizzo vale solo per lo scaricamento,
+  dove il browser non manda header). Il server vive con la scheda (`TerminaleWidget.update` lo
+  avvia, `close` lo ferma): accenderlo e spegnerlo è un tocco nelle Impostazioni, e senza scheda
+  non c'è nessuna porta. QR solo dopo un tocco e per un minuto (`QR_S`): il codice di una shell
+  non resta sullo schermo come quello della voce. `save_local` ora ha un lock perché i
+  dispositivi si salvano dal thread del server.
 - Scheda GitHub (`widgets/github.py`, `render/pages/github.py`): API REST di GitHub con `urllib`,
   senza librerie nuove, in un thread come il meteo; l'ultimo stato resta a video (e in
   `out/github_cache.json`) se la rete manca o si supera il limite. Il token è facoltativo perché

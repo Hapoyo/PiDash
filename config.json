@@ -148,7 +148,8 @@
       "timer",
       "alarm",
       "needle",
-      "github"
+      "github",
+      "terminale"
     ]
   },
   "voce": {
@@ -156,6 +157,11 @@
     "host": "0.0.0.0",
     "cert": "",
     "key": ""
+  },
+  "terminale": {
+    "porta": 8444,
+    "host": "0.0.0.0",
+    "locale": true
   },
   "motion": {
     "livello": "pieno",
