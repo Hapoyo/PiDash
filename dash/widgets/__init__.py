@@ -1,6 +1,7 @@
 """Registro dei widget disponibili e fabbrica delle istanze."""
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from ..location import Location
@@ -11,10 +12,12 @@ from .github import GitHubWidget
 from .needle import NeedleWidget
 from .new import ETICHETTE, NewWidget
 from .system import SystemWidget
+from .terminale import TerminaleWidget
 from .timer import TimerWidget
 from .weather import WeatherWidget
 
-WIDGET_NAMES: set[str] = {"clock", "timer", "alarm", "weather", "system", "needle", "github", "new"}
+WIDGET_NAMES: set[str] = {"clock", "timer", "alarm", "weather", "system", "needle", "github", "terminale",
+                         "new"}
 
 
 class WidgetFactory:
@@ -41,6 +44,9 @@ class WidgetFactory:
             return NeedleWidget(cfg["needle"])
         if kind == "github":
             return GitHubWidget(cfg["github"])
+        if kind == "terminale":
+            # certificato condiviso con la pagina voce: accettato una volta sul telefono, vale per tutte e due
+            return TerminaleWidget(cfg["terminale"], Path(cfg["sim"]["out_dir"]) / "voce")
         if kind == "new":
             return NewWidget(cfg.get("new") or {})
         raise ValueError(f"widget sconosciuto: {kind!r}")

@@ -1,3 +1,3 @@
 # Prossimo passo
 
-- provare la scheda GitHub sul Pi, con il token in config.local.json
+- provare la scheda Terminale sul Pi: copiare la chiave sulla barca e caricare un file dal telefono

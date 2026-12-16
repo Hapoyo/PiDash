@@ -143,6 +143,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg["input"].setdefault("touch", {})["debug"] = True
     if args.once:
         cfg["sim"]["web_port"] = 0
+        cfg["terminale"]["porta"] = 0   # un fotogramma e via: nessun server
         if cfg["display"]["driver"] == "fb":
             cfg["display"]["driver"] = "sim"
     d = cfg["display"]

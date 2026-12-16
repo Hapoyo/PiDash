@@ -34,6 +34,8 @@ dash/render/           tutto il disegno
 dash/azioni.py         funzioni di Needle eseguibili (`AZIONI`): timer, sveglia, pagina, meteo, luci
 dash/frasi.py          interprete di frasi italiane (timer, sveglie, luci, "meteo <città>") e azioni personalizzate `needle.azioni`
 dash/voce.py           pagina "premi e parla" per il telefono (HTTPS, `voce.porta`): testo → `Frase` → Needle
+dash/terminale.py      terminale ssh per il telefono (HTTPS, `terminale.porta`, solo LAN): dispositivi,
+                       sessioni in pty, file; `terminale_pagina.py` = pagina web; `static/xterm/` = xterm.js
 dash/qr.py             QR code senza dipendenze (testo → moduli), per l'indirizzo della pagina voce
 dash/hue.py            bridge Philips Hue: stanze, comandi, registrazione (`--hue-registra`)
 dash/wifi.py           credenziali Wi-Fi con nmcli (`--wifi`): profilo, collegamento, avvisi 5 GHz
@@ -45,7 +47,7 @@ dash/astro.py          alba/tramonto calcolati in locale (NOAA semplificato, ±1
 dash/sysinfo.py        CPU/RAM/disco/temperatura/uptime/IP da /proc e /sys
 dash/inputs.py         Event, tastiera (stdin), pulsanti GPIO, touch evdev, cicalino
 dash/display/          base.py, sim.py (PNG + pagina web), fb.py (/dev/fbN)
-dash/widgets/          dati e stato: clock, weather, timer, alarm, system, needle, github, new (nessun disegno);
+dash/widgets/          dati e stato: clock, weather, timer, alarm, system, needle, github, terminale, new (nessun disegno);
                        calibrate.py = procedura a quattro croci (`TouchWizard`, `solve`)
 docs/                  installazione.md (guida), hardware.md (pin, overlay, SPI), decisioni.md
 fonts/                 Space Grotesk, Space Mono (OFL) + licenze
@@ -65,7 +67,8 @@ tests/                 unittest
 - Un fotogramma: `python -m dash --once --demo --driver sim --page 2` → `out/frame.png`
 - Anteprime README: `TZ=Europe/Rome python -m dash --screenshots docs/img` → `docs/img/NN-pagina.png`,
   le schermate di sistema (`avvio`, `needle-qr`, `spegni-conferma`, `tensione-bassa`, `calibrazione`,
-  `spegnimento`), la scheda GitHub (`github.png`, schedario di `preview.GITHUB_PAGES`)
+  `spegnimento`), la scheda GitHub (`github.png`, schedario di `preview.GITHUB_PAGES`), la scheda
+  Terminale (`terminale.png`, `terminale-qr.png`, dispositivi e indirizzo d'esempio)
   e `docs/img/animazione.gif` (dati demo, posizione fissa, istante 24/09/2026 07:42, nessuna rete,
   indirizzo voce d'esempio `preview.DEMO_VOCE_URL`).
   Rigenerarle quando cambia il disegno.
@@ -87,6 +90,9 @@ tests/                 unittest
 - Voce dal telefono: accesa di serie (porta 8443 in `config.json`, codice creato al primo avvio in
   `config.local.json`); tocco sul bot di Needle → QR dell'indirizzo; guida
   [docs/installazione.md](docs/installazione.md) § 5.13
+- Terminale ssh dal telefono: scheda opzionale (`+ terminale`), server sulla porta 8444 solo finché
+  c'è la scheda, solo rete locale e HTTPS; codice in `config.local.json` (`terminale.token`),
+  dispositivi in `terminale.dispositivi`; guida [docs/installazione.md](docs/installazione.md) § 5.15
 - Calibrazione tocco: Impostazioni → calibra touch; a mano `.venv/bin/python -m dash --touch-debug`
 - Simulatore: un clic sull'anteprima web è un tocco (`POST /tap?x=…&y=…`)
 - Comandi: N pagina seguente · A azione (avvia/ferma timer, spegne sveglia) · B indietro/+preset

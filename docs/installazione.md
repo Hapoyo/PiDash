@@ -245,7 +245,7 @@ l'ultima). Dentro, quattro righe:
 
 | Riga | Cosa fa |
 |---|---|
-| schede | `+ timer`, `+ sveglia`, `+ needle`, `+ github`: un tocco aggiunge la scheda; la stessa voce diventa `− timer` e la toglie |
+| schede | `+ timer`, `+ sveglia`, `+ needle`, `+ github`, `+ terminale`: un tocco aggiunge la scheda; la stessa voce diventa `− timer` e la toglie |
 | luminosità | `−` e `+` dal 10 al 100 %, a passi di 10 |
 | sistema | `calibra touch` (§ 5.4) e `spegni`: al primo tocco diventa "conferma", al secondo (entro 4 s) spegne il Raspberry |
 | tensione | grafico degli ultimi 48 minuti, una colonna al minuto: grigia se l'alimentazione è rimasta sopra 4,63 V, rosa se è scesa sotto |
@@ -281,8 +281,9 @@ Mentre la tensione è bassa, la linguetta delle Impostazioni diventa rosa con sc
 "tensione bassa", ed è visibile da ogni pagina. Rimedio: alimentatore da 5,1 V 2,5 A e cavo
 corto e spesso (i cavi sottili perdono tensione sotto carico).
 
-Le schede elencate sono quelle di `new.tipi` (`timer`, `alarm`, `needle`, `github`). Se il tuo
-`config.local.json` ha un suo `new.tipi`, aggiungi `"github"` a quell'elenco per vedere la voce. Le pagine fisse — home, meteo,
+Le schede elencate sono quelle di `new.tipi` (`timer`, `alarm`, `needle`, `github`, `terminale`).
+Se il tuo `config.local.json` ha un suo `new.tipi`, aggiungi `"github"` e `"terminale"` a
+quell'elenco per vedere le voci. Le pagine fisse — home, meteo,
 sistema — stanno in `pages`: si cambiano dal file, non dal dashboard.
 
 **Se vieni da una versione precedente** e il tuo `config.local.json` contiene `pages`, le
@@ -600,6 +601,71 @@ sudo systemctl restart pi-dash
 Il token sta solo in `config.local.json` (permessi 600, fuori da Git) e non compare mai sullo
 schermo né nei log. Senza rete resta visibile l'ultimo stato (cache in `out/github_cache.json`).
 
+### 5.15 Terminale ssh dal telefono
+La scheda **Terminale** (Impostazioni → `+ terminale`) trasforma il Pi in un ponte ssh per il
+telefono: una pagina web con i tuoi dispositivi salvati (il Pi stesso, la barca, la stazione del
+vento, un NAS…), un **terminale vero** per ognuno e una vista dei **file** per scaricarli e
+caricarli. È come un'app tipo Termius, ma fatta in casa e senza installare nulla sul telefono.
+
+**Solo rete di casa.** La pagina risponde solo a indirizzi della rete locale (192.168.x.x, 10.x.x.x,
+172.16–31.x.x): ogni altra richiesta viene chiusa senza risposta. Il Pi non apre nulla verso
+Internet e non serve toccare il router. Gira solo in HTTPS (senza certificato non parte) e chiede
+un codice d'accesso lungo, creato al primo avvio in `config.local.json` (`terminale.token`, mai in Git).
+
+1. **Accendere.** Impostazioni → `+ terminale`. Il server parte con la scheda (porta 8444, stesso
+   certificato della pagina "premi e parla", § 5.13) e si spegne quando togli la scheda: niente
+   scheda, nessuna porta aperta.
+2. **Aprire dal telefono.** Sulla scheda tocca il pannello arancio `>_`: al suo posto compare un
+   QR con indirizzo e codice. Inquadralo con la fotocamera (stessa rete Wi-Fi), accetta il
+   certificato come al § 5.13 punto 3 e poi, da Safari, **Condividi → Aggiungi alla schermata
+   Home**: avrai l'icona `>_` come un'app. Il QR sparisce da solo dopo un minuto. Toccando invece
+   un dispositivo nella colonna a destra, il QR apre direttamente il terminale di quel dispositivo.
+3. **Aggiungere i dispositivi.** Sul telefono: **+ aggiungi dispositivo** → nome, indirizzo (IP o
+   `nome.local`), porta (di solito 22), utente e, se vuoi, i **comandi rapidi** (uno per riga:
+   diventano bottoni sopra il terminale). Si salvano in `config.local.json`
+   (`terminale.dispositivi`). Il primo della lista è sempre questo Pi (shell locale, nessuna
+   password); per toglierlo `"terminale": {"locale": false}`.
+4. **Chiave ssh (consigliata).** Sul telefono, in fondo, **crea la chiave** (una volta: la genera
+   il Pi in `~/.ssh/id_ed25519`). Poi per ogni dispositivo: ✎ → **copia la chiave**. Si apre un
+   terminale con `ssh-copy-id`: scrivi la password del dispositivo **una volta**. Da lì entri
+   senza password e funzionano anche i file. La password non viene mai salvata: passa dal
+   terminale a `ssh` come da una tastiera.
+5. **Terminale.** È un terminale completo (colori, `htop`, `nano`, `vim`). Sotto c'è una barra con
+   i tasti che sul telefono mancano: `esc`, `tab`, `ctrl` e `alt` (si accendono e valgono per il
+   tasto seguente: `ctrl` poi `c` = Ctrl+C), le frecce, `| ~ / -`, `^C` e `incolla`. La prima
+   volta che ti colleghi a un dispositivo ssh chiede se fidarti della sua chiave: scrivi `yes`.
+   Se torni indietro o chiudi la pagina il terminale **resta aperto** sul Pi (si ritrova in
+   "terminali aperti"); si chiude con ✕, con `exit`, o da solo dopo 30 minuti senza nessuno che
+   lo guardi. Al massimo 4 terminali insieme.
+6. **File.** Il bottone **file** di un dispositivo (o ▤ dal terminale) mostra la cartella home:
+   tocca una cartella per entrare, `↑ su` per risalire, scrivi un percorso e **vai** per saltare.
+   Un tocco su un file lo scarica sul telefono; **carica** manda uno o più file del telefono nella
+   cartella aperta (fino a 1 GB; il file vecchio viene sostituito solo a caricamento completo);
+   **+ cartella** ne crea una. Servono la chiave (punto 4) e un dispositivo Linux (Raspberry,
+   NAS, PC con Linux): l'elenco usa `find` di GNU.
+
+**Sulla scheda del Pi** ogni dispositivo ha un pallino: pieno crema = risponde sulla porta ssh,
+cerchio vuoto = non risponde, arancio = terminale aperto (controllo ogni 30 s). In alto a destra
+il numero di terminali aperti. Se i dispositivi non stanno nella colonna, l'ultima riga
+"altri dispositivi" passa ai successivi.
+
+**Da sapere.**
+- La shell di "questo Pi" è quella dell'utente del servizio (`pi`): `sudo` funziona come sempre.
+  Se dal terminale riavvii pi-dash (`sudo systemctl restart pi-dash`, anche `aggiorna.sh`) il
+  terminale si chiude insieme al dashboard: è normale, riaprilo dopo qualche secondo.
+- Per spegnere tutto: togli la scheda dalle Impostazioni, oppure `"terminale": {"porta": 0}` in
+  `config.local.json`.
+- Per cambiare il codice d'accesso (per esempio se qualcuno ha fotografato il QR): cancella la
+  riga `"token"` sotto `"terminale"` in `config.local.json` e riavvia; inquadra il nuovo QR.
+- Configurazione completa:
+
+| Voce | Significato |
+|---|---|
+| `porta` | porta della pagina (8444; 0 = spento anche con la scheda) |
+| `locale` | `true`: il primo dispositivo è questo Pi |
+| `dispositivi` | elenco salvato dal telefono: `nome`, `indirizzo`, `utente`, `porta`, `comandi` |
+| `token` | codice d'accesso, creato da solo; solo in `config.local.json` |
+
 ## 6. Comandi di tutti i giorni
 Nome del servizio: `pi-dash`.
 
@@ -616,6 +682,7 @@ Nome del servizio: `pi-dash`.
 | Modificare le impostazioni | `nano ~/pi-dash/config.local.json`, poi riavviare il dashboard (§ 5.7) |
 | Cambiare rete Wi-Fi o password | `cd ~/pi-dash && .venv/bin/python -m dash --wifi` (§ 3.1) |
 | Aggiornare dal repository | `~/pi-dash/scripts/aggiorna.sh` (§ 7) |
+| Terminale ssh dal telefono | Impostazioni → `+ terminale`, poi tocco su `>_` e QR (§ 5.15) |
 | Indirizzo IP | `hostname -I` |
 | Temperatura del processore | `vcgencmd measure_temp` |
 | Spazio libero | `df -h /` |
@@ -693,6 +760,10 @@ Se continui a installare dallo zip:
 | Il bottone "premi e parla" è spento | pagina in HTTP perché manca `openssl` (`sudo apt install -y openssl`, poi riavvia), oppure Firefox per Android: usa la tastiera |
 | Scheda GitHub: "limite di richieste raggiunto" | senza token sono 60 richieste l'ora: aggiungi un token (§ 5.14) o meno progetti (`max_repo`) |
 | Scheda GitHub: "token non valido o scaduto" | il token è scaduto o revocato: creane uno nuovo (§ 5.14) |
+| Terminale: la pagina non si apre | stessa rete Wi-Fi del Pi (da fuori casa o con i dati mobili non risponde, di proposito); scheda Terminale presente; avviso sul certificato: § 5.13 punto 3 |
+| Terminale: scheda con "niente certificato https" | manca `openssl`: `sudo apt install -y openssl`, poi riavvia |
+| Terminale, file: "accesso negato: copia la chiave…" | i file non chiedono password: copia la chiave del Pi sul dispositivo (§ 5.15 punto 4) |
+| Terminale, file: elenco vuoto o errore su un dispositivo non Linux | la vista file usa `find` di GNU: su macOS o router usa il terminale (`ls`, `scp`) |
 | Luci: "bridge non risponde" | bridge spento o fuori rete; se ha cambiato indirizzo pi-dash lo ritrova da solo; "chiave rifiutata dal bridge": rifai `--hue-registra` (§ 5.10) |
 | "spegni non consentito" | lancia `scripts/installa-servizio.sh` (installa la regola per lo spegnimento) |
 | Località sbagliata (es. Lavinio invece di Gaeta) | posizione da IP: § 5.8 (Wi-Fi, GPS o coordinate fisse) |

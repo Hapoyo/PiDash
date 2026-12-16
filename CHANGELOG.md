@@ -1,6 +1,16 @@
 # Changelog
 
 ## Non rilasciato
+- **Terminale ssh dal telefono**: nuova scheda opzionale (Impostazioni → `+ terminale`). Un tocco
+  su `>_` mostra un QR; il telefono apre una pagina servita dal Pi (HTTPS, porta 8444) con i
+  dispositivi salvati, un terminale completo (xterm.js, barra con esc, tab, ctrl, alt, frecce e
+  comandi rapidi per dispositivo) e i file (sfoglia, scarica, carica fino a 1 GB, nuova cartella).
+  Il Pi fa da ponte con il suo `ssh`: chiave creata e copiata sui dispositivi dalla pagina
+  (`ssh-copy-id`), password mai salvate. Solo rete locale, solo HTTPS, codice d'accesso proprio;
+  il server esiste solo finché c'è la scheda. Sulla scheda un pallino per dispositivo dice se
+  risponde. Guida § 5.15, anteprime `docs/img/terminale.png` e `terminale-qr.png`.
+- Impostazioni: il testo dei bottoni delle schede si adatta all'etichetta più lunga (con cinque
+  schede "+ terminale" usciva dal bottone).
 - **Scheda GitHub ("torre di controllo")**: nuova scheda opzionale (Impostazioni → `+ github`) con
   i repository più recenti di `github.utente`: tempo dall'ultimo push, ultimo commit, issue e PR
   aperte e il prossimo passo letto da `PROSSIMO.md` nel repository. Ambra se c'è stato un push

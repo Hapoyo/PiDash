@@ -27,6 +27,7 @@ from .widgets.alarm import AlarmWidget
 from .widgets.calibrate import TouchWizard
 from .widgets.needle import NeedleWidget
 from .widgets.new import NewWidget
+from .widgets.terminale import TerminaleWidget
 
 log = logging.getLogger("dash")
 
@@ -118,12 +119,20 @@ class App:
             page.widget.avviso = self.notice
             page.widget.info = self.info
             page.widget.alimentazione = lambda: self.power
+        if isinstance(page.widget, TerminaleWidget):   # dispositivi e codice in config.local.json
+            page.widget.salva = self._salva_terminale
         if isinstance(page.widget, NeedleWidget):   # per capire "luce del soggiorno" servono i nomi
             page.widget.stanze = self._nomi_stanze
             page.widget.voce_url = self.voce_url
         self.pages.insert(len(self.pages) if at is None else at, page)
         self.widgets[key] = page.widget
         return page
+
+    def _salva_terminale(self, changes: dict[str, Any]) -> None:
+        """Dispositivi e codice del terminale (dal thread del server): in memoria, così una scheda
+        tolta e rimessa li ritrova, e in config.local.json, così restano dopo il riavvio."""
+        self.cfg.setdefault("terminale", {}).update(changes.get("terminale", {}))
+        self._save_local(changes, "terminale")
 
     def _nomi_stanze(self) -> list[str] | None:
         """Stanze del bridge Hue per l'interprete di frasi; None se Hue non c'è (HueError: bridge muto)."""
