@@ -192,15 +192,19 @@ class TestSessione(unittest.TestCase):
 
     def test_uscita_oltre_il_buffer(self) -> None:
         with mock.patch.object(te, "BUFFER", 1000):
-            s = te.Sessione("s2", "prova", "pi", ["sh", "-c", "head -c 5000 /dev/zero | tr '\\0' x; sleep 0.3"],
+            s = te.Sessione("s2", "prova", "pi", ["sh", "-c", "head -c 5000 /dev/zero | tr '\\0' x"],
                             None)
-            for _ in range(60):
-                r = s.leggi(0, attesa=0.1)
+            pos = 0
+            for _ in range(60):        # come il telefono: si riparte da dove si era arrivati
+                r = s.leggi(pos, attesa=0.1)
+                pos = r["fine"]
                 if r["finita"]:
                     break
-            self.assertTrue(r["perso"])
-            self.assertLessEqual(len(base64.b64decode(r["dati"])), 1000)
-            self.assertGreaterEqual(r["fine"], 5000)
+            self.assertTrue(r["finita"])
+            self.assertEqual(r["fine"], 5000)          # niente perso alla fine del programma
+            vecchio = s.leggi(0, attesa=0)                # chi riparte da 0 ha solo gli ultimi 1000
+            self.assertTrue(vecchio["perso"])
+            self.assertEqual(base64.b64decode(vecchio["dati"]), b"x" * 1000)
 
 
 class TestServer(unittest.TestCase):

@@ -26,6 +26,7 @@ import pty
 import pwd
 import re
 import secrets
+import select
 import shlex
 import signal
 import socket
@@ -59,6 +60,8 @@ MAX_FILE = 1024 ** 3          # caricamento: 1 GB
 MAX_VOCI = 2000               # voci di una cartella
 COMANDO_S = 20                # timeout di elenco e nuova cartella
 BLOCCO = 64 * 1024
+LETTURA_S = 0.2               # attesa di una lettura dal terminale prima di controllare il programma
+FINE_S = 2.0                  # programma finito: attesa massima dei processi rimasti sul terminale
 STATIC = Path(__file__).resolve().parent / "static" / "xterm"
 STATIC_FILES = {"/static/xterm.js": ("xterm.js", "text/javascript; charset=utf-8"),
                 "/static/xterm.css": ("xterm.css", "text/css; charset=utf-8"),
@@ -394,11 +397,17 @@ class Sessione:
         self.finita_t = 0.0
         env = {**os.environ, "TERM": "xterm-256color", "COLORTERM": "truecolor"}
         env.setdefault("LANG", "C.UTF-8")
+        # Il Pi tiene aperto anche il lato "slave" finché il programma non è uscito e l'uscita non è
+        # stata letta tutta: se l'ultimo a chiuderlo fosse il programma, Linux potrebbe chiudere il
+        # terminale con dati ancora da leggere (oltre i 4 kB del buffer andrebbero persi).
+        fd, slave = pty.openpty()
         with warnings.catch_warnings():  # fork con thread attivi: il figlio fa solo exec
             warnings.simplefilter("ignore", DeprecationWarning)
-            pid, fd = pty.fork()
-        if pid == 0:   # figlio: nessun codice Python oltre a exec
+            pid = os.fork()
+        if pid == 0:   # figlio: sessione nuova con il terminale come controllo, poi exec
             try:
+                os.close(fd)
+                os.login_tty(slave)
                 if cwd:
                     os.chdir(cwd)
                 os.execvpe(argv[0], argv, env)
@@ -406,7 +415,8 @@ class Sessione:
                 os.write(2, f"impossibile avviare {argv[0]}\r\n".encode())
             finally:
                 os._exit(127)
-        self.pid, self.fd = pid, fd
+        self.pid, self.fd, self._slave = pid, fd, slave
+        self._uscito: int | None = None    # codice d'uscita, appena il programma è finito
         self.dimensioni(cols, rows)
         threading.Thread(target=self._leggi, name=f"term-{sid}", daemon=True).start()
 
@@ -414,14 +424,39 @@ class Sessione:
     def fine(self) -> int:
         return self._inizio + len(self._buf)
 
+    def _esce(self) -> bool:
+        """True quando il programma è finito (codice in `_uscito`), senza bloccare."""
+        if self._uscito is None:
+            try:
+                pid, stato = os.waitpid(self.pid, os.WNOHANG)
+            except ChildProcessError:
+                pid, stato = self.pid, 0
+            if pid:
+                self._uscito = os.waitstatus_to_exitcode(stato)
+        return self._uscito is not None
+
     def _leggi(self) -> None:
+        """Legge finché c'è uscita; a programma finito e nulla da leggere chiude il lato slave
+        e aspetta la fine (EIO), al massimo `FINE_S` se un processo rimasto lo tiene aperto."""
+        slave_chiuso, quiete = False, 0.0
         while True:
+            pronto, _, _ = select.select([self.fd], [], [], LETTURA_S)
+            if not pronto:
+                if not slave_chiuso and self._esce():
+                    os.close(self._slave)
+                    slave_chiuso = True
+                elif slave_chiuso:
+                    quiete += LETTURA_S
+                    if quiete >= FINE_S:
+                        break
+                continue
             try:
                 dati = os.read(self.fd, BLOCCO)
-            except OSError:          # EIO: il programma è finito e il terminale si è chiuso
+            except OSError:          # EIO: nessuno ha più il terminale aperto
                 dati = b""
             if not dati:
                 break
+            quiete = 0.0
             with self._cond:
                 self._buf += dati
                 if len(self._buf) > BUFFER:
@@ -429,18 +464,18 @@ class Sessione:
                     del self._buf[:via]
                     self._inizio += via
                 self._cond.notify_all()
-        codice = None
-        try:
-            _, stato = os.waitpid(self.pid, 0)
-            codice = os.waitstatus_to_exitcode(stato)
-        except ChildProcessError:
-            pass
-        try:
-            os.close(self.fd)
-        except OSError:
-            pass
+        for f in ([self.fd] if slave_chiuso else [self.fd, self._slave]):
+            try:
+                os.close(f)
+            except OSError:
+                pass
+        if self._uscito is None:     # terminale chiuso prima del programma: si aspetta il codice
+            try:
+                self._uscito = os.waitstatus_to_exitcode(os.waitpid(self.pid, 0)[1])
+            except ChildProcessError:
+                pass
         with self._cond:
-            self.finita, self.codice, self.finita_t = True, codice, self._clock()
+            self.finita, self.codice, self.finita_t = True, self._uscito, self._clock()
             self._cond.notify_all()
 
     def leggi(self, da: int, attesa: float = ATTESA_S) -> dict[str, Any]:
@@ -674,6 +709,7 @@ class TerminaleServer:
                 except ValueError:
                     n = -1
                 if not 0 <= n <= MAX_CORPO:
+                    self.close_connection = True   # corpo non letto: la connessione non si riusa
                     raise ValueError("richiesta troppo grande")
                 if n == 0:
                     return {}
@@ -742,6 +778,7 @@ class TerminaleServer:
             def do_POST(self) -> None:  # noqa: N802
                 path = urlsplit(self.path).path
                 if not path.startswith("/api/") or not self._autorizzato():
+                    self.close_connection = True   # corpo non letto: la connessione non si riusa
                     self._json(403 if path.startswith("/api/") else 404,
                                {"errore": "codice mancante o sbagliato"})
                     return
