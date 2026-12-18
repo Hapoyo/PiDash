@@ -184,6 +184,9 @@ class FramebufferDisplay(Display):
             self._prev = None  # al prossimo giro si riscrive tutto
             log.error("scrittura framebuffer fallita: %s", exc)
 
+    def refresh(self) -> None:
+        self._prev = None   # un pannello che ha perso un fotogramma (disturbo, sottotensione) si riallinea
+
     def close(self) -> None:
         if self._tty is None and self._console_off:
             self._cursor(True)  # KDSETMODE non era riuscito: si restituisce comunque il cursore

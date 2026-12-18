@@ -45,6 +45,9 @@ class Page:
     kind: str = ""     # tipo di widget della pagina
 
 
+REFRESH_S = 30.0   # ogni quanto si riscrive l'intero pannello a pagina ferma
+
+
 class App:
     """Stato del dashboard e ciclo di aggiornamento."""
 
@@ -93,6 +96,8 @@ class App:
         self._frame: Image.Image | None = None   # ultimo fotogramma mostrato (prima della rotazione)
         self._shown_page = -1
         self._last_fkey: int | None = None
+        self._shown: Image.Image | None = None    # ultimo fotogramma mandato al pannello
+        self._shown_t = 0.0                       # e quando
         # frasi dal telefono (`dash/voce.py`): Needle che le riceve e ultima frase gestita
         self._needle_voce: NeedleWidget | None = None    # se non c'è nessuna scheda Needle
         self._voce: NeedleWidget | None = self.needle() if (cfg.get("voce") or {}).get("porta") else None
@@ -500,12 +505,17 @@ class App:
             self._last_key = key
         fkey = self.motion.frame_key(t) if animate else None
         if self._base is None or not (dirty or fkey != self._last_fkey):
+            if self._shown is not None and t - self._shown_t >= REFRESH_S:
+                self._shown_t = t   # pagina ferma: ogni tanto si riscrive tutto, il pannello SPI può perdere un fotogramma
+                self.display.refresh()
+                self.display.show(self._shown)
             return None
         self._last_fkey = fkey
         self._frame = (self.renderer.compose(self._base, self, self.motion, t) if animate
                        else self._base)
         shown = self.backlight.apply(self._rotated(self._frame))
         self.display.show(shown)
+        self._shown, self._shown_t = shown, t
         if self.shutting_down and not self._power_sent:  # schermata già sul pannello
             self._power_sent = True
             cmd = list(self.cfg["power"]["cmd"])

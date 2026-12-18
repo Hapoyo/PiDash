@@ -17,5 +17,8 @@ class Display(ABC):
     def show(self, img: Image.Image) -> None:
         """Mostra il fotogramma."""
 
+    def refresh(self) -> None:
+        """Il prossimo `show` riscrive tutto il pannello, non solo ciò che è cambiato."""
+
     def close(self) -> None:
         """Rilascia il pannello."""

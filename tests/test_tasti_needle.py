@@ -102,3 +102,23 @@ class TestSuggerimenti(unittest.TestCase):
                     [{"dalle": "07:00", "alle": "10:00", "frase": " "}]):
             with self.assertRaises(ConfigError):
                 _valida_suggerimenti(bad)
+
+
+class TestRefreshPannello(unittest.TestCase):
+    """A pagina ferma l'intero pannello viene riscritto ogni tanto (un pannello SPI può perdere un fotogramma)."""
+
+    def test_full_rewrite_every_30s(self) -> None:
+        from datetime import datetime
+        d = td.MemDisplay(480, 320)
+        chiamate: list[str] = []
+        d.refresh = lambda: chiamate.append("refresh")   # type: ignore[method-assign]
+        app = App(td.make_cfg(), d, queue.Queue())
+        self.addCleanup(app.close)
+        now = datetime(2026, 12, 18, 12, 0, 0)
+        app.step(now, 0.0, animate=False)
+        app.step(now, 10.0, animate=False)
+        self.assertEqual(chiamate, [])
+        app.step(now, 31.0, animate=False)
+        self.assertEqual(chiamate, ["refresh"])
+        app.step(now, 40.0, animate=False)
+        self.assertEqual(chiamate, ["refresh"])
