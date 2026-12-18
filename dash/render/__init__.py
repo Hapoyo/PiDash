@@ -2,7 +2,7 @@
 
 - `theme.py`    colori, font, cache dei testi
 - `canvas.py`   primitive dello stile (testi, pannelli, anelli, barre, righe, grafici)
-- `folders.py`  schedario: geometria delle linguette e disegno delle cartelle
+- `folders.py`  barra delle schede: geometria (disegno e tocco)
 - `pages/`      una funzione `draw` per tipo di pagina
 - `effects.py`  animazioni sopra la pagina base e riquadro di allarme
 - `renderer.py` `CyberRenderer`: pagina base e fotogrammi animati

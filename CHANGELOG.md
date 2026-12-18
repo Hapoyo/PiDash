@@ -1,6 +1,20 @@
 # Changelog
 
-## Non rilasciato
+## 2.0.0 — 2026-12-18
+- **Redesign in stile iOS 26 scuro**: fondo nero, schede piatte con angoli grandi (`GRID.radius` 16),
+  palette con i colori di sistema iOS (stessi nomi di prima, più `blue` e `green`; `pink` è il rosso di sistema).
+- **Barra delle schede in basso** al posto dello schedario a linguette e cartelle: una capsula a tutta
+  larghezza, ingranaggio senza testo per le Impostazioni. Il contenuto passa da ~170 a ~266 px di altezza.
+  `folders.layout` restituisce `tabs`, `content` e `bar`.
+- **Font Inter** (OFL) al posto di Space Grotesk e Space Mono, rimossi da `fonts/`.
+- **Bottone "wi-fi" nelle Impostazioni** (riga sistema): riprova il collegamento già salvato, utile quando
+  il Pi si accende e non si aggancia alla rete (`wifi.riconnetti`, `nmcli device connect`, senza `sudo`:
+  l'utente è nel gruppo `netdev`; l'esito compare nella riga di stato).
+- **Attenzione**: la geometria del tocco è cambiata (schede in basso, non più linguette ai lati): la
+  calibrazione del touch resta valida, ma le anteprime in `docs/img` e ogni riferimento alle vecchie posizioni vanno rigenerati.
+- Documentazione (CLAUDE.md, decisioni, installazione, hardware) allineata alla 2.0.
+
+### Già in sviluppo prima della 2.0
 - **Terminale: file su PC Windows**: sfoglia, scarica, carica e nuova cartella tramite PowerShell.
 - **Niente scritte del kernel sullo schermo**: "Undervoltage detected!" non copre più il dashboard.
   `scripts/console-silenziosa.sh` imposta `kernel.printk = 1` (e `loglevel=1`); il messaggio resta nel

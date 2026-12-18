@@ -132,6 +132,27 @@ class TestAggiorna(unittest.TestCase):
         self.assertIn("nessuna interfaccia Wi-Fi", str(e.exception))
 
 
+class TestRiconnetti(unittest.TestCase):
+    def test_retries_the_saved_connection_and_returns_the_ip(self) -> None:
+        nm = NmcliFinto()
+        self.assertEqual(wifi.riconnetti(nm), "192.168.1.88")
+        self.assertIn(["nmcli", "radio", "wifi", "on"], nm.comandi)
+        self.assertIn(["nmcli", "device", "connect", "wlan0"], nm.comandi)
+        self.assertEqual(nm.scritti(), [])                  # nessun profilo creato o modificato
+
+    def test_without_wifi_interface_raises(self) -> None:
+        nm = NmcliFinto(fallisce={"DEVICE,TYPE": (0, "eth0:ethernet\nlo:loopback")})
+        with self.assertRaises(wifi.WifiError):
+            wifi.riconnetti(nm)
+        self.assertNotIn(["nmcli", "device", "connect", "wlan0"], nm.comandi)
+
+    def test_failed_connect_raises_wifi_error(self) -> None:
+        nm = NmcliFinto(fallisce={"device connect": (4, "Error: Connection activation failed")})
+        with self.assertRaises(wifi.WifiError) as e:
+            wifi.riconnetti(nm)
+        self.assertIn("collegamento non riuscito", str(e.exception))
+
+
 class TestReti(unittest.TestCase):
     def test_networks_are_parsed_with_escaped_colons(self) -> None:
         elenco = wifi.reti(NmcliFinto())

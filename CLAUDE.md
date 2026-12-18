@@ -1,14 +1,15 @@
 # pi-dash — CLAUDE.md
 
-Versione 0.10.0 · 2026-10-03
+Versione 2.0.0 · 2026-12-18
 
 ## 1. Scopo
 Dashboard da tavolo per Raspberry Pi 3 Model B con schermo SPI 3,5" 480×320 (ILI9486 + touch
 XPT2046): orologio, meteo e vento in nodi, timer, sveglia, statistiche del
-sistema, progetti su GitHub. Schedario componibile: le pagine si aggiungono e si tolgono dalle Impostazioni
-(scheda `new`, linguetta con l'ingranaggio), che regolano anche luminosità, touch e spegnimento.
-Unico stile: pannelli arrotondati a colori su fondo scuro, numeri in Space Grotesk,
-microetichette in Space Mono.
+sistema, progetti su GitHub. Schede componibili: le pagine si aggiungono e si tolgono dalle Impostazioni
+(scheda `new`, ingranaggio nella barra delle schede), che regolano anche luminosità, touch, riconnessione
+Wi-Fi e spegnimento.
+Unico stile, ispirato a iOS 26 scuro: schede piatte con angoli grandi su fondo nero, colori di sistema
+iOS, testi in Inter, barra delle schede a capsula in basso.
 
 ## 2. Struttura
 ```
@@ -16,7 +17,7 @@ README.md              presentazione per GitHub (anteprime in docs/img/NN-pagina
 config.json            configurazione del progetto: display, posizione, pagine, sveglie, touch
 config.local.json      impostazioni del singolo Pi, fuori da Git, fuse sopra config.json
 dash/main.py           riga di comando: configurazione, schermo, ingressi, avvio
-dash/app.py            App: pagine dello schedario, eventi, ciclo (`step`, `run`)
+dash/app.py            App: pagine (schede), eventi, ciclo (`step`, `run`)
 dash/preview.py        anteprime del README: PNG per pagina e GIF animata
 dash/demo.py           dati dimostrativi (meteo, sistema), importati solo con `--demo`/anteprime/test
 dash/config.py         default + validazione (ConfigError)
@@ -24,7 +25,7 @@ dash/motion.py         tempi delle animazioni: livelli, curve, avvio, scansione,
 dash/render/           tutto il disegno
   theme.py             colori, font, `fit`, cache dei testi
   canvas.py            Canvas: primitive dello stile + registro di numeri ed effetti
-  folders.py           schedario: geometria delle linguette (disegno e tocco), cartelle
+  folders.py           barra delle schede in basso: `layout` (`tabs`, `content`, `bar`) per disegno e tocco
   pages/               una `draw(cv, box, app, now)` per tipo di pagina + registro `PAGES`;
                        `hits(box, widget, u)` per le pagine con bottoni (registro `HITS`);
                        `calibrate.py` schermo della calibrazione del touch
@@ -38,7 +39,7 @@ dash/terminale.py      terminale ssh per il telefono (HTTPS, `terminale.porta`, 
                        sessioni in pty, file; `terminale_pagina.py` = pagina web; `static/xterm/` = xterm.js
 dash/qr.py             QR code senza dipendenze (testo → moduli), per l'indirizzo della pagina voce
 dash/hue.py            bridge Philips Hue: stanze, comandi, registrazione (`--hue-registra`)
-dash/wifi.py           credenziali Wi-Fi con nmcli (`--wifi`): profilo, collegamento, avvisi 5 GHz
+dash/wifi.py           Wi-Fi con nmcli (`--wifi`): profilo, collegamento, avvisi 5 GHz, `riconnetti`
 dash/layout.py         Box e nomi di giorni/mesi
 dash/location.py       posizione condivisa: "auto" (GPS → Wi-Fi → IP), "ip", "city", "fixed"
 dash/backlight.py      luminosità: /sys/class/backlight se regolabile, altrimenti immagine scurita
@@ -50,7 +51,7 @@ dash/display/          base.py, sim.py (PNG + pagina web), fb.py (/dev/fbN)
 dash/widgets/          dati e stato: clock, weather, timer, alarm, system, needle, github, terminale, new (nessun disegno);
                        calibrate.py = procedura a quattro croci (`TouchWizard`, `solve`)
 docs/                  installazione.md (guida), hardware.md (pin, overlay, SPI), decisioni.md
-fonts/                 Space Grotesk, Space Mono (OFL) + licenze
+fonts/                 Inter (OFL, `Inter.ttf`, `OFL-Inter.txt`)
 scripts/aggiorna.sh    aggiornamento sul Pi: pull, dipendenze, test, riavvio, rollback
 scripts/installa-servizio.sh  installa systemd/pi-dash.service con utente e cartella reali
 scripts/console-silenziosa.sh  toglie console e messaggi del kernel dallo schermo (cmdline.txt, sysctl, getty@tty1)
@@ -67,7 +68,7 @@ tests/                 unittest
 - Un fotogramma: `python -m dash --once --demo --driver sim --page 2` → `out/frame.png`
 - Anteprime README: `TZ=Europe/Rome python -m dash --screenshots docs/img` → `docs/img/NN-pagina.png`,
   le schermate di sistema (`avvio`, `needle-qr`, `spegni-conferma`, `tensione-bassa`, `calibrazione`,
-  `spegnimento`), la scheda GitHub (`github.png`, schedario di `preview.GITHUB_PAGES`), la scheda
+  `spegnimento`), la scheda GitHub (`github.png`, barra di `preview.GITHUB_PAGES`), la scheda
   Terminale (`terminale.png`, `terminale-qr.png`, dispositivi e indirizzo d'esempio)
   e `docs/img/animazione.gif` (dati demo, posizione fissa, istante 24/09/2026 07:42, nessuna rete,
   indirizzo voce d'esempio `preview.DEMO_VOCE_URL`).
@@ -86,7 +87,8 @@ tests/                 unittest
   [docs/installazione.md](docs/installazione.md) § 5.9; provare a mano:
   `curl -s -X POST localhost:8090/complete -d '{"input":"timer 5 minuti"}'`
 - Wi-Fi del Pi: `.venv/bin/python -m dash --wifi [SSID]` (password chiesta nascosta, mai in config né
-  nei log), guida [docs/installazione.md](docs/installazione.md) § 3.1
+  nei log), guida [docs/installazione.md](docs/installazione.md) § 3.1; dallo schermo: Impostazioni →
+  riga sistema → `wi-fi` riprova il collegamento già salvato (`wifi.riconnetti`, senza sudo, gruppo `netdev`)
 - Voce dal telefono: accesa di serie (porta 8443 in `config.json`, codice creato al primo avvio in
   `config.local.json`); tocco sul bot di Needle → QR dell'indirizzo; guida
   [docs/installazione.md](docs/installazione.md) § 5.13
@@ -96,7 +98,7 @@ tests/                 unittest
 - Calibrazione tocco: Impostazioni → calibra touch; a mano `.venv/bin/python -m dash --touch-debug`
 - Simulatore: un clic sull'anteprima web è un tocco (`POST /tap?x=…&y=…`)
 - Comandi: N pagina seguente · A azione (avvia/ferma timer, spegne sveglia) · B indietro/+preset
-- Tocco: linguetta → apre quella cartella; bottone (`hits`) → `widget.on_hit(id)`; resto del
+- Tocco: scheda della barra in basso → apre quella pagina; bottone (`hits`) → `widget.on_hit(id)`; resto del
   contenuto → azione del widget, se `tap_action`
 
 ## 4. Convenzioni
@@ -112,6 +114,10 @@ tests/                 unittest
   ed ellissi senza equivalente. Un elemento che serve a due pagine va in `Canvas`.
 - Le pagine leggono **solo** `app.page.widget`, mai `app.widgets[...]`: dello stesso tipo possono
   esserci più pagine, ognuna con il proprio stato.
+- Tema (`render/theme.py`): palette `PALETTE` con i colori di sistema iOS (stessi nomi di sempre, più `blue` e
+  `green`); un solo font, Inter (`fonts/Inter.ttf`), regolare e grassetto; schede piatte, senza bordi, con
+  `GRID.radius` 16. Barra delle schede in basso (`folders.layout` → `tabs`, `content`, `bar`): i tocchi
+  usano le stesse `tabs` del disegno; l'ingranaggio delle Impostazioni è senza testo.
 - Testo a video minuscolo, ma `cv.label`/`cv.rows` accettano `lower=False` dove il maiuscolo
   conta (kB/s, °C).
 - Misure: solo dalla griglia `GRID` in `render/theme.py` (pixel sullo schermo 480×320, scala
@@ -148,7 +154,7 @@ Pin, overlay `piscreen`, alimentazione, calibrazione del touch: [docs/hardware.m
 Leggerlo prima di toccare `display/fb.py` o `inputs.py`.
 
 ## 6. Decisioni
-Scelte prese e motivi (schedario, meteo, posizione, animazioni, configurazione, aggiornamento):
+Scelte prese e motivi (schede, meteo, posizione, animazioni, configurazione, aggiornamento):
 [docs/decisioni.md](docs/decisioni.md). Leggerlo prima di cambiare il comportamento di una parte.
 
 ## 7. Glossario
@@ -159,7 +165,7 @@ Scelte prese e motivi (schedario, meteo, posizione, animazioni, configurazione, 
 - **Fase lunare**: 0 = luna nuova, 0,5 = piena; illuminazione in % del disco.
 - **SoC**: System on Chip del Raspberry (temperatura mostrata come "temp").
 - **Framebuffer**: `/dev/fb1`, memoria dello schermo scritta direttamente, senza desktop.
-- **Impostazioni**: pagina `new` (nome "+" nei config): schede, luminosità, touch, spegnimento.
+- **Impostazioni**: pagina `new` (nome "+" nei config): schede, luminosità, touch, riconnessione Wi-Fi, spegnimento.
 - **BeaconDB**: servizio libero di posizione da reti Wi-Fi (formato Mozilla Location Service).
 - **Prossimo passo**: prima riga utile di `PROSSIMO.md` in un repository, mostrata dalla scheda GitHub.
 - **Fermo**: progetto senza push da più di `github.fermo_giorni` giorni (pannello rosa).

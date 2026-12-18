@@ -1,4 +1,4 @@
-"""Una pagina per tipo di widget: `draw(cv, box, app, now)` disegna il contenuto della cartella.
+"""Una pagina per tipo di widget: `draw(cv, box, app, now)` disegna il contenuto della scheda.
 
 Per una pagina nuova: un modulo qui con la sua `draw` e una voce in `PAGES`. Se la pagina ha
 bottoni, il modulo espone anche `hits(box, widget, u)` → [(Box, id)] (voce in `HITS`): la stessa

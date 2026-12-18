@@ -13,7 +13,7 @@ from typing import Any
 
 from PIL import Image
 
-from . import __version__, azioni
+from . import __version__, azioni, wifi
 from .backlight import Backlight
 from .power import PowerMonitor
 from .config import save_local
@@ -68,6 +68,8 @@ class App:
         self.calib: TouchWizard | None = None   # calibrazione del touch in corso
         self.shutting_down = False
         self.run_cmd: Any = subprocess.run       # sostituibile nei test
+        self.wifi_esegui: Any = None              # `esegui` di wifi.py, sostituibile nei test
+        self._wifi_thread: threading.Thread | None = None
         self._power_thread: threading.Thread | None = None
         self._power_sent = False                  # comando di spegnimento già lanciato
         self._notice = ("", 0.0)
@@ -116,6 +118,7 @@ class App:
             page.widget.regola_luce = self.adjust_light
             page.widget.calibra = self.start_calibration
             page.widget.spegni = self.power_off
+            page.widget.wifi = self.reconnect_wifi
             page.widget.avviso = self.notice
             page.widget.info = self.info
             page.widget.alimentazione = lambda: self.power
@@ -297,6 +300,25 @@ class App:
             self.touch_cal.apply(touch)
         self._save_local({"input": {"touch": result}}, "calibrazione")
         self.notify("touch calibrato")
+
+    def reconnect_wifi(self) -> None:
+        """Riprova il Wi-Fi già salvato, in un thread (nmcli può metterci fino a un minuto)."""
+        if self._wifi_thread is not None and self._wifi_thread.is_alive():
+            return
+        if self.cfg["display"]["driver"] != "fb":
+            self.notify("wi-fi simulato (solo sul raspberry)")
+            return
+        self.notify("wi-fi: nuovo tentativo…")
+        self._wifi_thread = threading.Thread(target=self._run_wifi, name="wifi", daemon=True)
+        self._wifi_thread.start()
+
+    def _run_wifi(self) -> None:
+        try:
+            ip = wifi.riconnetti(self.wifi_esegui) if self.wifi_esegui else wifi.riconnetti()
+            self.notify(f"wi-fi collegato {ip}".strip())
+        except wifi.WifiError as exc:
+            log.error("wi-fi non riconnesso: %s", exc)
+            self.notify("wi-fi non collegato: " + str(exc)[:60])
 
     def power_off(self) -> None:
         """Spegne il Raspberry: schermata di spegnimento, poi il comando in `power.cmd`."""

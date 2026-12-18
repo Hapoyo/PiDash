@@ -57,6 +57,7 @@ class NewWidget(Widget):
         self.regola_luce: Callable[[int], None] = lambda delta: None
         self.calibra: Callable[[], None] = lambda: None
         self.spegni: Callable[[], None] = lambda: None
+        self.wifi: Callable[[], None] = lambda: None   # riprova il Wi-Fi già salvato
         self.avviso: Callable[[], str] = lambda: ""   # messaggio breve (es. "touch calibrato")
         self.info: Callable[[], str] = lambda: ""     # riga in fondo (versione, tipo di luce)
         self.alimentazione: Callable[[], Any] = lambda: None  # PowerMonitor, se c'è
@@ -91,6 +92,8 @@ class NewWidget(Widget):
             self.regola_luce(int(arg))
         elif kind == "calibra":
             self.calibra()
+        elif kind == "wifi":
+            self.wifi()
         elif kind == "spegni":
             if self.armato():
                 self._armato = -CONFERMA_S * 2

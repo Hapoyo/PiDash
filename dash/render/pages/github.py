@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 CHIP_H = 30      # altezza dei bottoni dei progetti (pixel a 480×320)
 SIDE_W = 0.24    # quota della larghezza per la colonna issue / pr
 TOP_H = 0.42     # quota dell'altezza per il pannello del progetto
-NEXT_SIZE = 15   # corpo del testo del prossimo passo (Space Grotesk, pixel a 480×320)
+NEXT_SIZE = 15   # corpo del testo del prossimo passo (Inter, pixel a 480×320)
 DOT = 3          # raggio del pallino di stato nei bottoni
 MIN_NUM = 22     # altezza minima del numero grande per lasciare il commit sotto
 

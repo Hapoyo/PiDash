@@ -1,7 +1,8 @@
-"""Tema "cyber": colori, font e cache dei testi già rasterizzati.
+"""Tema "ios": colori, font e cache dei testi già rasterizzati.
 
-Computer di bordo retro futuristico: fondo quasi nero, pannelli arrotondati pieni (arancio, ambra,
-crema, grigio caldo, rosa), numeri grandi in Space Grotesk, microetichette in Space Mono.
+Stile iOS 26 in modalità scura: fondo nero, schede grigio sistema, colori di sistema (arancio,
+giallo, rosso, blu), testo bianco e grigio secondario, tutto in Inter (il più vicino a San
+Francisco con licenza libera). I nomi dei colori restano quelli storici: cambiano solo i valori.
 """
 from __future__ import annotations
 
@@ -16,16 +17,18 @@ from PIL import Image, ImageDraw, ImageFont
 log = logging.getLogger(__name__)
 
 PALETTE: dict[str, str] = {
-    "bg": "#1d1815",       # fondo
-    "panel": "#2a2320",    # pannello scuro
-    "cream": "#eee4cd",    # linguette chiuse, testo chiaro
-    "paper": "#f6efdf",    # crema più chiaro (testo del riquadro di allarme)
-    "tan": "#a59b8c",
-    "orange": "#ee7b50",
-    "amber": "#f2bb5b",
-    "pink": "#e8505b",
-    "ink": "#1d1815",      # testo scuro
-    "line": "#5b514a",     # linee sottili e anelli spenti
+    "bg": "#000000",       # fondo (systemBackground scuro)
+    "panel": "#1c1c1e",    # scheda (secondarySystemBackground)
+    "cream": "#f2f2f7",    # testo primario, barra delle schede
+    "paper": "#ffffff",    # bianco (testo sui colori pieni)
+    "tan": "#8e8e93",      # testo secondario (secondaryLabel)
+    "orange": "#ff9f0a",   # systemOrange
+    "amber": "#ffd60a",    # systemYellow
+    "pink": "#ff453a",     # systemRed (avvisi e allarmi)
+    "blue": "#0a84ff",     # systemBlue
+    "green": "#30d158",    # systemGreen
+    "ink": "#000000",      # testo scuro sui colori pieni
+    "line": "#3a3a3c",     # separatori e anelli spenti (systemGray4)
 }
 
 
@@ -38,13 +41,13 @@ class Grid:
     margin: int = 6      # bordo dello schermo
     gap: int = 6         # spazio fra pannelli
     pad: int = 8         # margine dentro i pannelli
-    radius: int = 10     # angoli dei pannelli
+    radius: int = 16     # angoli dei pannelli (continui, grandi come in iOS)
     line: int = 1        # contorni sottili
     stroke: int = 2      # contorni in evidenza, anelli
-    label: int = 12      # etichette (Space Mono): titoli dei pannelli, linguette, righe
-    small: int = 11      # testi secondari (Space Mono): dettagli, legende
-    tab_min: int = 18    # altezza minima di una linguetta (tocco)
-    tab_max: int = 20
+    label: int = 12      # etichette (Inter): titoli dei pannelli, schede, righe
+    small: int = 11      # testi secondari (Inter): dettagli, legende
+    tab_min: int = 34    # altezza della barra delle schede (tocco)
+    tab_max: int = 40
 
 
 GRID = Grid()
@@ -66,20 +69,17 @@ _FONTS: dict[tuple[str, int, int], ImageFont.FreeTypeFont] = {}
 
 
 def font(kind: str, size: int, weight: int = 500) -> ImageFont.FreeTypeFont:
-    """kind: "grotesk" (variabile 300–700) o "mono" (Space Mono regular/bold)."""
-    size = max(8 if kind == "mono" else 6, int(size))  # sotto gli 8 px Space Mono non si legge
+    """kind: "grotesk" (numeri, peso 300–700) o "mono" (etichette: 500, grassetto da 600). Entrambi Inter."""
+    size = max(8 if kind == "mono" else 6, int(size))  # sotto gli 8 px non si legge
     key = (kind, size, weight)
     if key not in _FONTS:
         try:
-            if kind == "grotesk":
-                f = ImageFont.truetype(str(FONT_DIR / "SpaceGrotesk.ttf"), size)
-                try:
-                    f.set_variation_by_axes([max(300, min(700, weight))])
-                except (OSError, ValueError):
-                    pass
-            else:
-                name = "SpaceMono-Bold.ttf" if weight >= 600 else "SpaceMono-Regular.ttf"
-                f = ImageFont.truetype(str(FONT_DIR / name), size)
+            f = ImageFont.truetype(str(FONT_DIR / "Inter.ttf"), size)
+            wght = weight if kind == "grotesk" else (650 if weight >= 600 else 500)
+            try:  # assi: dimensione ottica (14–32) e peso (100–900)
+                f.set_variation_by_axes([max(14, min(32, size)), max(100, min(900, wght))])
+            except (OSError, ValueError):
+                pass
         except OSError:
             log.warning("font %s non trovato, uso quello di Pillow", kind)
             f = ImageFont.load_default(size)  # type: ignore[assignment]

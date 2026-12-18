@@ -1,4 +1,4 @@
-"""Renderer dello schedario: pagina base (`render`) e fotogrammi animati (`compose`)."""
+"""Renderer: pagina base (`render`) e fotogrammi animati (`compose`)."""
 from __future__ import annotations
 
 import logging
@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 
 
 class CyberRenderer:
-    """Schedario a linguette: una cartella per pagina, contenuto nella cartella aperta."""
+    """Barra delle schede in basso, una scheda per pagina, contenuto sopra."""
 
     def __init__(self, palette: dict[str, str] | None = None) -> None:
         self.c = {k: ImageColor.getrgb(v) for k, v in {**PALETTE, **(palette or {})}.items()}
@@ -52,7 +52,7 @@ class CyberRenderer:
 
     # --- pagina base -----------------------------------------------------------
     def render(self, app: App, now: datetime) -> Image.Image:
-        """Disegna la pagina corrente: schedario + contenuto della cartella aperta."""
+        """Disegna la pagina corrente: contenuto + barra delle schede."""
         w, h = app.frame_size()
         cv = Canvas(Image.new("RGB", (w, h), self.c["bg"]), self.c, unit(w, h))
         if app.calib is not None:  # calibrazione del touch: schermo intero, niente schedario

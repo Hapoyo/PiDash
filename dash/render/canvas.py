@@ -68,40 +68,13 @@ class Canvas:
 
     def solid(self, box: Box | tuple[float, float, float, float], fill: str, r: int | None = None,
 ) -> None:
-        """Pannello a rilievo: sfumatura leggera dall'alto e filo di luce, senza ombre.
-
-        Stesso ingombro di `rect`.
-        """
-        xy = tuple(round(v) for v in (box.rect if isinstance(box, Box) else box))
-        r = self.radius if r is None else r
-        w, h = xy[2] - xy[0], xy[3] - xy[1]
-        if w < 4 or h < 4:
-            self.rect(xy, fill, r=r)
-            return
-        top, bottom = self.mix(fill, "paper", 0.12), self.mix(fill, "ink", 0.10)
-        key = (w + 1, h + 1, r, top, bottom)
-        body = _GRADIENTS.get(key)
-        if body is None:
-            strip = Image.new("RGB", (1, h + 1))
-            for y in range(h + 1):
-                f = y / max(1, h)
-                strip.putpixel((0, y), tuple(round(a + (b - a) * f) for a, b in zip(top, bottom)))
-            mask = Image.new("L", (w + 1, h + 1))
-            ImageDraw.Draw(mask).rounded_rectangle((0, 0, w, h), radius=r, fill=255)
-            body = _GRADIENTS[key] = (strip.resize((w + 1, h + 1)), mask)
-            if len(_GRADIENTS) > 64:
-                _GRADIENTS.pop(next(iter(_GRADIENTS)))
-        self.img.paste(body[0], (xy[0], xy[1]), body[1])
-        light = self.mix(fill, "paper", 0.42)
-        self.d.line((xy[0] + r, xy[1] + 1, xy[2] - r, xy[1] + 1), fill=light, width=1)
+        """Scheda iOS: tinta unita con angoli grandi, senza sfumature né ombre. Come `rect`."""
+        self.rect(box, fill, r=r)
 
     def key(self, box: Box, fill: str, outline: Color | None, width: int | None = None) -> None:
-        """Bottone in rilievo: sfumatura, contorno e un'ombra sottile lungo il bordo basso."""
+        """Bottone: tinta unita con contorno sottile."""
         self.solid(box, fill)
         self.rect(box, None, outline, width)
-        r, y = self.radius, round(box.y + box.h) - 2
-        self.d.line((round(box.x) + r, y, round(box.x + box.w) - r, y),
-                    fill=self.mix(fill, "ink", 0.45), width=1)
 
     def icon(self, kind: str, box: Box, color: Color, bg: Color) -> None:
         """Icona meteo a linee piene (sole, nuvola, pioggia, neve, temporale, nebbia) in `box`."""
@@ -173,9 +146,6 @@ class Canvas:
         if frac > 0 or show_empty:
             end = bar.x + max(bar.h, round(bar.w * min(1.0, frac)))
             self.rect((bar.x, bar.y, end, bar.bottom - 1), color, r=bar.h // 2)
-            if bar.h >= 5:  # riflesso sul bordo alto della parte piena
-                self.d.line((bar.x + bar.h // 2, bar.y + 1, end - bar.h // 2, bar.y + 1),
-                            fill=self.mix(color, "paper", 0.45), width=1)
 
     def ring(self, box: Box, frac: float, color: str, lw: int, dot: float,
              track: Color = "line", bg: str = "panel") -> None:
@@ -192,7 +162,7 @@ class Canvas:
 
     def gear(self, center: tuple[float, float], r: float, color: Color, bg: Color,
              teeth: int = 8) -> None:
-        """Ingranaggio (linguetta delle Impostazioni): corona dentata con il foro al centro."""
+        """Ingranaggio (scheda delle Impostazioni): corona dentata con il foro al centro."""
         cx, cy = center
         inner, step = r * 0.74, 2 * math.pi / teeth
         pts: list[tuple[float, float]] = []
@@ -217,7 +187,7 @@ class Canvas:
 
     def label(self, xy: tuple[float, float], s: str, fill: Color = "cream", anchor: str = "la",
               small: bool = False, bold: bool = False, lower: bool = True) -> None:
-        """Etichetta in Space Mono ai due corpi della griglia; `lower=False` per kB/s, °C."""
+        """Etichetta in Inter ai due corpi della griglia; `lower=False` per kB/s, °C."""
         f = self.f_small if small else (self.f_bold if bold else self.f_label)
         self.text(xy, s.lower() if lower else s, f, fill, anchor)
 

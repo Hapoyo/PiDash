@@ -1,6 +1,6 @@
 # pi-dash — Decisioni di progetto
 
-Versione 0.10.0 · 2026-10-03
+Versione 2.0.0 · 2026-12-18
 
 Scelte prese e motivi. Da leggere prima di cambiare il comportamento di una parte;
 le regole operative stanno in [CLAUDE.md](../CLAUDE.md).
@@ -124,14 +124,15 @@ le regole operative stanno in [CLAUDE.md](../CLAUDE.md).
   funzionerebbero quasi mai; con 0,35 per tutto un timer sbagliato partirebbe. La sveglia è ogni giorno (le sveglie non hanno ancora un "una volta sola") e non si
   toglie dallo schermo, quindi al massimo 10 e mai duplicate. Frasi di prova senza sveglie: un
   tocco di curiosità non deve programmare la sveglia di domani.
-- Schedario: una linguetta numerata per pagina. Le pagine precedenti restano in pila in alto, le
-  successive in pila in basso; la cartella aperta parte dalla propria linguetta. Geometria unica in
-  `render/folders.layout(w, h, n, current)`, usata sia dal disegno sia dal tocco.
+- Barra delle schede (dalla 2.0, al posto dello schedario a linguette e cartelle): una capsula in basso
+  a tutta larghezza con una scheda per pagina, di pari larghezza; la pagina aperta è evidenziata.
+  Geometria unica in `render/folders.layout(w, h, n, current)` → `Layout(tabs, content, bar)`, usata sia dal
+  disegno sia dal tocco. Il contenuto occupa tutto lo spazio sopra la barra.
 - Home: ora, data, luogo e coordinate, alba/tramonto, barra della giornata, settimana n:X,
   giorno X/365 (366 negli anni bisestili), tre anelli concentrici (anno arancio, mese ambra,
   settimana crema) con una sfera in testa all'arco: `ClockWidget.cycles`.
-- Schedario componibile: le Impostazioni (pagina `new`, `widgets/new.py`; linguetta con
-  ingranaggio e "impostazioni", disegnati da `folders.draw_tabs` al posto del nome, che resta "+"
+- Schede componibili: le Impostazioni (pagina `new`, `widgets/new.py`; scheda con
+  ingranaggio senza testo (con un avviso, "impostazioni"), disegnata da `folders.draw_tabs` al posto del nome, che resta "+"
   nei config) elencano solo i tipi opzionali (`new.tipi`, di norma timer, sveglia e Needle); ogni voce fa
   da interruttore, quindi una sola pagina per tipo. `App.add_page`/`remove_page` creano il widget e salvano `pages` in
   `config.local.json`; `App.page_kinds()` dice al widget cosa è già presente. Chiave della pagina
@@ -139,7 +140,7 @@ le regole operative stanno in [CLAUDE.md](../CLAUDE.md).
   configurazione). La scheda resta ultima e non si può togliere.
 - Tocco: bottoni individuali. Ogni modulo di pagina con bottoni espone `hits(box, widget, u)` →
   [(Box, id)] (registro `HITS`), usato da `draw` e da `CyberRenderer.hit_boxes`; `App.handle_tap`
-  prova linguette, poi bottoni (un tocco entro `TAP_TOLERANCE` = 12 px vale per il più vicino),
+  prova le schede della barra, poi i bottoni (un tocco entro `TAP_TOLERANCE` = 12 px vale per il più vicino),
   poi l'azione della pagina se `widget.tap_action`. Nelle Impostazioni il tocco fuori dai bottoni
   non fa nulla. Il punto grezzo è la mediana dei campioni fra appoggio e distacco, scartati il
   primo e gli ultimi due (sul resistivo sono i più sbagliati).
@@ -153,7 +154,7 @@ le regole operative stanno in [CLAUDE.md](../CLAUDE.md).
 - Alimentazione (`dash/power.py`): il Pi 3 dà solo sopra/sotto 4,63 V, non i volt. Si legge
   hwmon `rpi_volt` (nessun processo), in ripiego `vcgencmd get_throttled`; campione ogni
   `power.sample_s` (5 s) dentro `App.step`, storico di 48 colonne da un minuto (1 se nel minuto
-  c'è stato un calo). Un calo conta quando comincia. Tensione bassa adesso → linguetta delle
+  c'è stato un calo). Un calo conta quando comincia. Tensione bassa adesso → scheda delle
   Impostazioni rosa con "tensione bassa", visibile da ogni pagina. Nel simulatore è spento.
 - Spegnimento: doppio tocco entro 4 s; la schermata "spegnimento" arriva sul pannello prima del
   comando `power.cmd` (predefinito `sudo -n /usr/bin/systemctl poweroff`, permesso da
@@ -209,6 +210,25 @@ le regole operative stanno in [CLAUDE.md](../CLAUDE.md).
 - Da collaudare sull'hardware: overlay e framebuffer, orientamento del touch, pulsanti GPIO, cicalino,
   fluidità delle animazioni e aggiornamento parziale del pannello (damage del driver DRM).
 - Griglia di disegno: misure pensate per lo schermo reale 480×320 (non più per 960×540 scalato):
-  sotto i 12 px Space Mono diventa illeggibile sul 3,5". Le linguette costano altezza: con 6
-  pagine restano ~170 px utili, per questo i pannelli bassi passano a una riga sola e la
-  previsione meteo toglie la terza riga quando non ci sta.
+  sotto i 12 px il testo diventa illeggibile sul 3,5". Con lo schedario a linguette (fino alla 0.10) con 6
+  pagine restavano ~170 px utili; la barra in basso ne lascia ~266 (vedi la decisione sul design iOS 26),
+  ma i pannelli bassi restano a una riga sola e la previsione meteo toglie la terza riga quando non ci sta.
+
+## 8. Design iOS 26 (versione 2.0)
+- Stile: iOS 26 scuro. Fondo nero, schede piatte `#1c1c1e` con angoli grandi (`GRID.radius` 16), colori di
+  sistema iOS nella `PALETTE` (stessi nomi di prima, più `blue` e `green`: `pink` è ora il rosso di sistema).
+  Niente ombre né bordi: su un 3,5" a 480×320 il Liquid Glass vero (trasparenze, sfocature) costerebbe
+  troppo in disegno e in banda SPI; restano forma, colore e tipografia.
+- Font: Inter al posto di Space Grotesk e Space Mono (rimossi). È l'alternativa libera (OFL) a San Francisco,
+  il carattere di iOS, che non si può ridistribuire; un solo font basta, la gerarchia la fanno peso e misura.
+- Barra delle schede in basso al posto delle linguette: lascia più spazio ai contenuti, ~266 px invece di
+  ~170 con 6 pagine, perché non c'è più la pila di linguette sopra e sotto la pagina. L'ingranaggio delle
+  Impostazioni è senza testo, come le icone di iOS.
+- Geometria del tocco cambiata: le schede ora sono in basso e a tutta larghezza; chi aveva tarature o
+  automazioni basate sulle vecchie posizioni delle linguette deve rivederle (la calibrazione del touch
+  resta valida, non dipende dal disegno).
+- Bottone "wi-fi" nelle Impostazioni (riga sistema): riprova il collegamento già salvato con
+  `wifi.riconnetti` (`nmcli radio wifi on` + `nmcli device connect <interfaccia>`), perché a volte il Pi si
+  accende e non si aggancia alla rete e finora serviva spegnerlo e riaccenderlo. Senza `sudo`: l'utente del
+  dashboard sta nel gruppo `netdev`, che può gestire il Wi-Fi (nessuna regola sudoers da installare). Non
+  tocca le credenziali; il risultato (indirizzo IP o errore) compare nella riga di stato.

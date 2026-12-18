@@ -1,4 +1,4 @@
-"""Impostazioni: schede da aggiungere o togliere, luminosità, calibrazione del touch, spegnimento.
+"""Impostazioni: schede da aggiungere o togliere, luminosità, calibrazione del touch, riconnessione Wi-Fi, spegnimento.
 
 Tre righe con il nome a sinistra e i bottoni a destra, poi il grafico della tensione di
 alimentazione (sotto soglia o no, minuto per minuto) e una riga di stato in fondo. `hits`
@@ -58,19 +58,22 @@ def _light(row: Box, u: float) -> tuple[Box, Box, Box]:
     return minus, Box(minus.right + g, row.y, plus.x - g - minus.right - g, row.h), plus
 
 
-def _system(row: Box, u: float) -> tuple[Box, Box]:
-    """Riga del sistema: "calibra touch" a sinistra, "spegni" più piccolo a destra."""
+def _system(row: Box, u: float) -> tuple[Box, Box, Box]:
+    """Riga del sistema: "calibra touch", "wi-fi" (riprova il collegamento) e "spegni"."""
     g = px(GRID.gap, u)
-    off_w = round(row.w * 0.4)
-    return Box(row.x, row.y, row.w - off_w - g, row.h), Box(row.right - off_w, row.y, off_w, row.h)
+    off_w, wifi_w = round(row.w * 0.28), round(row.w * 0.24)
+    calibra = Box(row.x, row.y, row.w - off_w - wifi_w - 2 * g, row.h)
+    wifi = Box(calibra.right + g, row.y, wifi_w, row.h)
+    return calibra, wifi, Box(row.right - off_w, row.y, off_w, row.h)
 
 
 def hits(b: Box, widget: Any, u: float) -> list[tuple[Box, str]]:
     rows, _, _ = _rows(b, u)
     out = [(cb, f"voce:{i}") for i, cb in enumerate(chips(rows[0], len(widget.voci()), u))]
     minus, _, plus = _light(rows[1], u)
-    calibra, spegni = _system(rows[2], u)
-    return out + [(minus, "luce:-10"), (plus, "luce:10"), (calibra, "calibra"), (spegni, "spegni")]
+    calibra, wifi, spegni = _system(rows[2], u)
+    return out + [(minus, "luce:-10"), (plus, "luce:10"), (calibra, "calibra"), (wifi, "wifi"),
+                  (spegni, "spegni")]
 
 
 def _button(cv: Canvas, box: Box, text: str, f: Any, fill: str = "panel", ink: str = "cream",
@@ -111,9 +114,10 @@ def draw(cv: Canvas, b: Box, app: App, now: datetime) -> None:
     cv.progress(track, level / 100, "amber")
     cv.label((bar.right - pad, bar.y + bar.h / 2), pct, "cream", "rm", bold=True, lower=False)
     # sistema: calibrazione del touch e spegnimento con conferma
-    calibra, spegni = _system(rows[2], cv.u)
+    calibra, wifi, spegni = _system(rows[2], cv.u)
     ft = fit("calibra touch", "grotesk", 500, calibra.w - 2 * pad, calibra.h * 0.36)
     _button(cv, calibra, "calibra touch", ft)
+    _button(cv, wifi, "wi-fi", ft)
     armato = widget.armato()
     cv.rect(spegni, "pink" if armato else "panel", "cream" if armato else "pink", cv.stroke)
     testo = "conferma" if armato else "spegni"

@@ -1,6 +1,6 @@
 # pi-dash — Installazione
 
-Versione 0.10.0 · 2026-10-03
+Versione 2.0.0 · 2026-12-18
 
 Guida passo passo per chi è nuovo del Raspberry Pi. Si lavora dal PC Windows: il Raspberry non
 ha bisogno di monitor né di tastiera ("headless"). Le parti in `grassetto monospazio` si scrivono
@@ -97,6 +97,12 @@ Poi aggiorna il profilo di quella rete, o lo crea, e si collega: alla fine scriv
 Con `--wifi NOME` il nome è già dato. La password è tenuta da NetworkManager, non finisce in
 `config.local.json`, nei log né su GitHub; se serve `sudo` ti chiede la password dell'utente.
 
+**Dallo schermo.** Se il Pi si accende e non si collega al Wi-Fi (capita ogni tanto), non serve spegnerlo e
+riaccenderlo: **Impostazioni** → riga sistema → **wi-fi**. Riprova il collegamento già salvato (accende la
+radio e fa `nmcli device connect`), senza toccare nome e password; l'esito, con l'indirizzo IP o l'errore, compare
+nella riga di stato. Non usa `sudo`: l'utente del dashboard è nel gruppo `netdev` (di serie sul Raspberry Pi OS;
+verifica con `groups`). Per cambiare rete o password serve invece il comando sopra.
+
 La rete si salva anche quando non si vede ancora (router spento): il Pi si collega appena compare.
 Se scrivi una password sbagliata il profilo resta salvato e il comando lo dice: rilancialo. Con
 cavo e Wi-Fi insieme il cavo ha la precedenza: per provare il Wi-Fi davvero scollega il cavo, aspetta
@@ -183,7 +189,7 @@ python3 -m venv --system-site-packages .venv
 `.venv` è un ambiente Python dedicato al progetto: non tocca il Python del sistema.
 
 ### 5.4 Prova e calibrazione del tocco
-Il modo più semplice è dallo schermo: **Impostazioni** (la linguetta con l'ingranaggio) →
+Il modo più semplice è dallo schermo: **Impostazioni** (l'ingranaggio nella barra delle schede in basso) →
 **calibra touch**, poi tocca il centro delle quattro croci arancio, una alla volta. Estremi,
 scambio e inversione degli assi vengono calcolati, applicati subito e salvati in
 `config.local.json` (§ 5.7). Se i tocchi non sono coerenti compare "calibrazione non riuscita":
@@ -251,19 +257,19 @@ Una striscia gialla o una banda scura sul bordo dello schermo non è software: �
 pannello o il flat del display.
 
 ### 5.6 Le Impostazioni: schede, luminosità, spegnimento
-In partenza ci sono home, meteo, sistema e le **Impostazioni** (linguetta con l'ingranaggio,
+In partenza ci sono home, meteo, sistema e le **Impostazioni** (l'ingranaggio nella barra delle schede in basso,
 l'ultima). Dentro, quattro righe:
 
 | Riga | Cosa fa |
 |---|---|
 | schede | `+ timer`, `+ sveglia`, `+ needle`, `+ github`, `+ terminale`: un tocco aggiunge la scheda; la stessa voce diventa `− timer` e la toglie |
 | luminosità | `−` e `+` dal 10 al 100 %, a passi di 10 |
-| sistema | `calibra touch` (§ 5.4) e `spegni`: al primo tocco diventa "conferma", al secondo (entro 4 s) spegne il Raspberry |
+| sistema | `calibra touch` (§ 5.4), `wi-fi` (§ 3.1: riprova il collegamento già salvato) e `spegni`: al primo tocco diventa "conferma", al secondo (entro 4 s) spegne il Raspberry |
 | tensione | grafico degli ultimi 48 minuti, una colonna al minuto: grigia se l'alimentazione è rimasta sopra 4,63 V, rosa se è scesa sotto |
 
 Con i pulsanti GPIO: B passa alla scheda seguente dell'elenco, A la aggiunge o la toglie.
 
-Lo schedario e la luminosità vengono salvati in `config.local.json` (§ 5.7) e tornano al
+Le schede e la luminosità vengono salvati in `config.local.json` (§ 5.7) e tornano al
 riavvio; le Impostazioni restano sempre l'ultima scheda e non si possono togliere.
 
 **Luminosità.** Se il pannello espone la retroilluminazione (`ls /sys/class/backlight` non è
@@ -288,7 +294,7 @@ dashboard lo legge ogni 5 s. A destra del grafico:
 | `sotto 4,63 V` (rosa, riquadro che lampeggia) | la tensione è bassa adesso |
 | `non misurabile qui` | nel simulatore sul PC |
 
-Mentre la tensione è bassa, la linguetta delle Impostazioni diventa rosa con scritto
+Mentre la tensione è bassa, la scheda delle Impostazioni diventa rosa con scritto
 "tensione bassa", ed è visibile da ogni pagina. Rimedio: alimentatore da 5,1 V 2,5 A e cavo
 corto e spesso (i cavi sottili perdono tensione sotto carico).
 
@@ -300,7 +306,7 @@ sistema — stanno in `pages`: si cambiano dal file, non dal dashboard.
 **Se vieni da una versione precedente** e il tuo `config.local.json` contiene `pages`, le
 Impostazioni non compaiono: quell'elenco sostituisce quello del progetto. Due rimedi, a scelta:
 1. togli tutto il blocco `pages` dal tuo `config.local.json` (`nano ~/pi-dash/config.local.json`):
-   riprendi lo schedario del progetto e aggiungi timer e sveglia dalle Impostazioni;
+   riprendi le schede del progetto e aggiungi timer e sveglia dalle Impostazioni;
 2. oppure aggiungi la scheda in fondo al tuo elenco: `{"name": "+", "widget": "new"}`.
 
 Poi `sudo systemctl restart pi-dash`. Nel log (`journalctl -u pi-dash -n 20`) l'avviso lo ricorda.
@@ -318,7 +324,7 @@ Poi `sudo systemctl restart pi-dash`. Nel log (`journalctl -u pi-dash -n 20`) l'
 ```
 Le sezioni si fondono voce per voce; gli elenchi (`alarms`, `pages`, `presets_s`) si sostituiscono
 per intero. Dopo una modifica: `sudo systemctl restart pi-dash`. Calibrazione del touch,
-schedario e luminosità ci finiscono da soli quando li cambi dalle Impostazioni; lo stesso vale per
+schede e luminosità ci finiscono da soli quando li cambi dalle Impostazioni; lo stesso vale per
 le sveglie create da Needle, la chiave del bridge Hue (§ 5.10) e il codice della pagina voce
 (§ 5.13). Per questo il file nasce con permessi 600 (leggibile solo dal tuo utente): non
 copiarlo su GitHub né mandarlo in giro.
@@ -375,7 +381,7 @@ dalla rete locale.
 viene eseguita, e in alto nella scheda compare cosa è successo (`→ timer 5' avviato`). La soglia
 dipende dal danno di un errore: 0,6 (`needle.soglia`) per timer e sveglia, che cambiano qualcosa;
 0,35 (`needle.soglia_pagine`) per le funzioni che aprono soltanto una pagina, dove sbagliare costa
-un tocco sulla linguetta giusta; 0,4 (`needle.soglia_luci`) per le luci, che hanno in più i
+un tocco sulla scheda giusta; 0,4 (`needle.soglia_luci`) per le luci, che hanno in più i
 controlli del § 5.10. Sotto soglia la scheda scrive "confidenza bassa: non eseguo".
 
 | Funzione | Effetto |
@@ -792,7 +798,7 @@ Se continui a installare dallo zip:
 | "spegni non consentito" | lancia `scripts/installa-servizio.sh` (installa la regola per lo spegnimento) |
 | Località sbagliata (es. Lavinio invece di Gaeta) | posizione da IP: § 5.8 (Wi-Fi, GPS o coordinate fisse) |
 | Orario sbagliato | serve la rete all'avvio; controlla il fuso con `timedatectl` (deve dire Europe/Rome) |
-| Blocchi o riavvii improvvisi, fulmine giallo, "tensione bassa" sulla linguetta | alimentatore o cavo insufficiente: usa 5,1 V 2,5 A e un cavo corto (§ 5.6) |
+| Blocchi o riavvii improvvisi, fulmine giallo, "tensione bassa" sulla scheda | alimentatore o cavo insufficiente: usa 5,1 V 2,5 A e un cavo corto (§ 5.6) |
 | `unzip: command not found` | `sudo apt install -y unzip` |
 
 ## 9. Aspetto
@@ -820,13 +826,13 @@ sostituire, in formato `#rrggbb`.
 | Voce | Uso |
 |---|---|
 | `bg` | fondo dello schermo |
-| `panel` | cartella aperta e riquadri scuri |
-| `cream` | linguette chiuse e testo chiaro |
+| `panel` | schede e riquadri scuri |
+| `cream` | testo chiaro e barra delle schede |
 | `paper` | crema più chiaro (riquadro di allarme) |
 | `tan` | grigio caldo (etichette, pannello disco) |
-| `orange` `amber` `pink` | pannelli in evidenza (vento, pressione, pioggia, pagina attiva) |
+| `orange` `amber` `pink` `blue` `green` | colori di sistema iOS: pannelli in evidenza (vento, pressione, pioggia, pagina attiva), avvisi e allarmi (`pink` è il rosso) |
 | `ink` | testo scuro sui pannelli chiari |
-| `line` | linee sottili e bordi delle linguette chiuse |
+| `line` | separatori e anelli spenti |
 
 Esempio:
 ```json

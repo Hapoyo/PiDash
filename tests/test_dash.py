@@ -600,7 +600,7 @@ class TestPages(unittest.TestCase):
         tabs = app.renderer.nav_rows(app)
         self.assertEqual(len(tabs), len(app.pages))
         for a, b in zip(tabs, tabs[1:]):
-            self.assertGreaterEqual(b.y, a.bottom - 1)
+            self.assertGreaterEqual(b.x, a.right - 1)
         for i in (2, 4, 0):
             t = tabs[i]
             app.handle_tap(Tap((t.x + t.w / 2) / 960, (t.y + t.h / 2) / 540),
@@ -609,25 +609,25 @@ class TestPages(unittest.TestCase):
             tabs = app.renderer.nav_rows(app)
         app.close()
 
-    def test_open_folder_is_attached_to_its_tab(self) -> None:
-        """Il contenuto parte dalla linguetta aperta: niente stacco fra linguetta e cartella."""
+    def test_content_sits_above_the_tab_bar(self) -> None:
+        """Il contenuto sta sopra la barra delle schede, senza sovrapporsi."""
         app = self._app()
         for i in range(len(app.pages)):
             app.page_idx = i
             lay = app.renderer.layout(960, 540, len(app.pages), i)
-            self.assertEqual(lay.content.y, lay.tabs[i].bottom)
+            self.assertLessEqual(lay.content.bottom, lay.bar.y)
         app.close()
 
     def test_grid_is_legible_on_the_real_screen(self) -> None:
-        """A 480×320 etichette ≥ 12 px, testi secondari ≥ 11 px, linguette ≥ 18 px anche con 6 pagine."""
+        """A 480×320 etichette ≥ 12 px, testi secondari ≥ 11 px, barra delle schede ≥ 34 px anche con 6 pagine."""
         from dash.render.canvas import Canvas
         from dash.render.folders import layout
         cv = Canvas(Image.new("RGB", (480, 320)), {}, 1.0)
         self.assertGreaterEqual(cv.f_label.size, 12)
         self.assertGreaterEqual(cv.f_small.size, 11)
         lay = layout(480, 320, 6, 2)
-        self.assertTrue(all(t.h >= 18 for t in lay.tabs))
-        self.assertGreaterEqual(lay.content.h, 170)  # spazio utile anche con lo schedario pieno
+        self.assertTrue(all(t.h >= 34 for t in lay.tabs))
+        self.assertGreaterEqual(lay.content.h, 230)  # spazio utile sopra la barra
 
     def test_rotation_keeps_frame_size(self) -> None:
         cfg = make_cfg(display={"width": 320, "height": 480, "rotate": 90})
@@ -1347,6 +1347,23 @@ class TestSettings(unittest.TestCase):
         app.handle_tap(Tap((b.x + b.w / 2) / 480, (b.y + b.h / 2) / 320),
                        datetime(2026, 9, 24, 7, 42))
 
+    def test_wifi_button_calls_the_widget(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            app = self._app(tmp)
+            calls: list[int] = []
+            app.page.widget.wifi = lambda: calls.append(1)
+            self._tap(app, "wifi")
+            self.assertEqual(calls, [1])
+            app.close()
+
+    def test_reconnect_wifi_is_simulated_without_fb_driver(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            app = self._app(tmp)
+            app.wifi_esegui = lambda cmd: self.fail("nessun comando vero fuori dal driver fb")
+            app.reconnect_wifi()
+            self.assertIn("wi-fi simulato", app.notice())
+            app.close()
+
     def test_brightness_is_clamped_saved_and_dims_the_frame(self) -> None:
         now = datetime(2026, 9, 24, 7, 42)
         with tempfile.TemporaryDirectory() as tmp:
@@ -1514,9 +1531,9 @@ class TestSettings(unittest.TestCase):
             app = self._app(tmp)
             img = app.render(datetime(2026, 9, 24, 7, 42))
             tab = app.renderer.nav_rows(app)[1]
-            strip = img.crop((tab.right - 30, tab.y, tab.right - 6, tab.bottom))
-            cream = app.renderer.c["cream"]
-            self.assertGreater(sum(1 for px in strip.getdata() if px == cream), 30)
+            strip = img.crop((round(tab.x + tab.w / 2) - 12, tab.y, round(tab.x + tab.w / 2) + 12, tab.bottom))
+            tan = app.renderer.c["orange"]
+            self.assertGreater(sum(1 for px in strip.getdata() if px == tan), 30)
             app.close()
 
 

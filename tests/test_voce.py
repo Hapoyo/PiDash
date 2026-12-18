@@ -60,7 +60,7 @@ class TestVoceServer(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIn("premi<br>e parla", body.decode())
         self.assertIn("it-IT", body.decode())
-        self.assertEqual(self._req(porta, "GET", "/fonts/SpaceGrotesk.ttf")[0], 200)
+        self.assertEqual(self._req(porta, "GET", "/fonts/Inter.ttf")[0], 200)
         self.assertEqual(self._req(porta, "GET", "/fonts/../config.json")[0], 404)
 
     def test_phrase_goes_to_the_event_queue_cleaned_and_numbered(self) -> None:

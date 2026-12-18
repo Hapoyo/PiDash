@@ -47,7 +47,7 @@ class TestBot(unittest.TestCase):
         aperti, chiusi = _faccia("pronto", 1.0), _faccia("pronto", bot.SBATTE_S - 0.05)
         self.assertNotEqual(aperti.tobytes(), chiusi.tobytes())
         # a palpebre chiuse gli occhi (ambra) sono molto meno estesi
-        ambra = (0xf2, 0xbb, 0x5b)
+        ambra = (0xff, 0xd6, 0x0a)
         self.assertGreater(sum(1 for p in aperti.getdata() if p == ambra),
                            3 * sum(1 for p in chiusi.getdata() if p == ambra))
 

@@ -1,9 +1,9 @@
 # PiDash
 
-> Versione 0.10.0 · 2026-10-03
+> Versione 2.0.0 · 2026-12-18
 
 Cruscotto da tavolo per Raspberry Pi con schermo touch SPI da 3,5": ora, meteo con vento in nodi,
-timer, sveglia, stato del sistema e dei tuoi progetti su GitHub, in un'interfaccia a schedario. Si comanda anche a voce dal telefono, con un modello locale che avvia timer e
+timer, sveglia, stato del sistema e dei tuoi progetti su GitHub, in un'interfaccia scura ispirata a iOS 26: schede piatte dai colori di sistema, caratteri Inter e barra delle schede in basso. Si comanda anche a voce dal telefono, con un modello locale che avvia timer e
 sveglie e accende le luci Philips Hue, e fa da ponte ssh: dal telefono un terminale e i file di
 tutti i dispositivi di casa.
 
@@ -17,9 +17,9 @@ tutti i dispositivi di casa.
 
 > **In English** — PiDash is a desk dashboard for a Raspberry Pi 3 with a 3.5" SPI touch display
 > (480×320, ILI9486). It shows the time, weather with wind in knots, a timer,
-> alarms and system stats, laid out as a filing cabinet of tabs. It draws straight to the
+> alarms and system stats, in a dark iOS 26-style interface (flat rounded cards, system colours, Inter typeface, tab bar at the bottom). It draws straight to the
 > framebuffer, so no desktop is needed, and Pillow is its only dependency. A Settings tab adds
-> or removes tabs, sets the brightness, calibrates the touch screen, shuts the Pi down and warns
+> or removes tabs, sets the brightness, calibrates the touch screen, retries the saved Wi-Fi connection with one tap, shuts the Pi down and warns
 > when the supply voltage drops below 4.63 V. Location comes from GPS, nearby Wi-Fi networks or
 > the IP address. An optional Needle tab runs a small local function-calling model: Italian
 > phrases, typed on screen or spoken into a phone through a push-to-talk page reached by QR
@@ -33,9 +33,11 @@ browser with download and upload on each, using the Pi's own SSH keys. The on-sc
 
 ## 1. Caratteristiche
 
-- **Schedario componibile**: ogni funzione è una cartella con la sua linguetta; timer e sveglia si
-  aggiungono e si tolgono direttamente dallo schermo, dalle **Impostazioni** (linguetta con
-  l'ingranaggio), dove si regolano anche luminosità e calibrazione del tocco e si spegne il Pi.
+- **Stile iOS 26 scuro**: schede piatte con angoli continui, colori di sistema (arancio, giallo, rosso, grigi) su nero, testi in Inter, **barra delle schede in basso** con la scheda aperta evidenziata.
+- **Schede componibili**: ogni funzione è una scheda della barra; timer, sveglia e le altre si
+  aggiungono e si tolgono direttamente dallo schermo, dalle **Impostazioni** (ingranaggio in fondo
+  alla barra), dove si regolano anche luminosità e calibrazione del tocco e si spegne il Pi.
+- **Wi-Fi riprovato con un tocco**: il bottone **wi-fi** delle Impostazioni ritenta il collegamento già salvato, utile quando il Pi si accende e non si aggancia alla rete.
 - **Tocco preciso**: ogni bottone risponde da solo, un tocco appena fuori vale per il più vicino,
   il punto è la mediana dei campioni letti mentre il dito preme.
 - **Meteo**: vento in nodi con direzione, raffiche e forza Beaufort, pressione,
@@ -84,7 +86,7 @@ browser with download and upload on each, using the Pi's own SSH keys. The on-sc
 | 006 | Needle | a scelta | modello locale [Needle](https://github.com/cactus-compute/needle) (function calling): esito dell'ultima frase, bot che mostra lo stato del modello, bottoni con le frasi da provare; esegue timer, sveglie, pagine e luci Philips Hue; un tocco sul bot mostra il QR della pagina "premi e parla" |
 | — | GitHub | a scelta | repository più recenti: tempo dall'ultimo push e ultimo commit, issue e pull request aperte, prossimo passo da `PROSSIMO.md`, bottoni per passare da un progetto all'altro; rosa se fermo da più di 14 giorni |
 | — | Terminale | a scelta | dispositivi salvati con un pallino (risponde / non risponde / terminale aperto); un tocco mostra il QR della pagina ssh per il telefono, o quello che apre subito un dispositivo |
-| ⚙ | Impostazioni | sempre | schede opzionali, luminosità, calibrazione del tocco, spegnimento, grafico della tensione di alimentazione |
+| ⚙ | Impostazioni | sempre | schede opzionali, luminosità, calibrazione del tocco, bottone wi-fi (riprova la rete salvata), spegnimento, grafico della tensione di alimentazione |
 
 | 001 · Home | 002 · Meteo |
 |:---:|:---:|
@@ -96,12 +98,12 @@ browser with download and upload on each, using the Pi's own SSH keys. The on-sc
 | **⚙ · Impostazioni** | **GitHub · progetti** |
 | ![Impostazioni](docs/img/07-new.png) | ![GitHub](docs/img/github.png) |
 
-Schermate fuori dallo schedario:
+Schermate fuori dalla barra delle schede:
 
 | Avvio (5 s, un tocco lo salta) | Spegni: il primo tocco chiede conferma |
 |:---:|:---:|
 | ![Avvio](docs/img/avvio.png) | ![Conferma dello spegnimento](docs/img/spegni-conferma.png) |
-| **Tensione sotto 4,63 V: grafico e linguetta in rosa** | **Calibra touch: quattro croci, una alla volta** |
+| **Tensione sotto 4,63 V: grafico e scheda in rosa** | **Calibra touch: quattro croci, una alla volta** |
 | ![Tensione bassa](docs/img/tensione-bassa.png) | ![Calibrazione del touch](docs/img/calibrazione.png) |
 | **Spegnimento** | **Needle: tocco sul bot, QR per il telefono** |
 | ![Spegnimento](docs/img/spegnimento.png) | ![QR della pagina premi e parla](docs/img/needle-qr.png) |
@@ -180,7 +182,7 @@ La configurazione è su due livelli:
 | `voce.porta`, `voce.token`, `voce.cert`, `voce.key` | pagina "premi e parla" per il telefono (HTTPS, guida § 5.13); codice d'accesso (solo in `config.local.json`); certificato proprio (vuoto = autofirmato) | 8443 in `config.json` (0 = spenta); codice creato al primo avvio |
 | `hue.bridge`, `hue.key`, `hue.timeout_s` | bridge Philips Hue: indirizzo, chiave (solo in `config.local.json`, la scrive `--hue-registra`), attesa massima | vuoti, 2 s |
 | `motion.livello`, `motion.fps` | animazioni: `pieno`, `eventi`, `off`; fotogrammi al secondo | `pieno`, 8 |
-| `theme.palette` | colori dell'interfaccia, per nome (`orange`, `amber`…) | tema originale |
+| `theme.palette` | colori dell'interfaccia, per nome (`orange`, `amber`…) | colori di sistema iOS |
 | `input.touch` | calibrazione del tocco (Impostazioni → calibra touch) | automatica |
 | `display.rotate` | rotazione dell'immagine: 0, 90, 180, 270 | 0 |
 | `new.tipi` | schede opzionali offerte dalle Impostazioni | `timer`, `alarm`, `needle` |
@@ -208,7 +210,6 @@ li scrive pi-dash in `config.local.json` (permessi 600): non vanno mai in `confi
 | Cifre che scorrono e si fermano | numeri che cambiano, apertura della pagina | eventi |
 | Due punti che lampeggiano | ora, timer in corsa | pieno |
 | Aloni attorno alle sfere | anelli della home e del vento | pieno |
-| Spia della linguetta aperta | tutte le pagine | pieno |
 | Bot che sbatte gli occhi, pensa, salta o scuote la testa | scheda Needle | pieno |
 
 Durante un allarme gli effetti continui si fermano.
@@ -221,7 +222,7 @@ Non serve l'hardware: il simulatore disegna le stesse immagini in PNG e le mostr
 python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 python -m dash --demo --driver sim --web 8080   # simulatore: http://localhost:8080
 TZ=Europe/Rome python -m dash --screenshots docs/img   # rigenera anteprime e GIF
-python -m unittest -v                                  # 205 test
+python -m unittest -v                                  # 269 test
 ```
 
 ### 6.1 Architettura
@@ -248,7 +249,7 @@ dash/
   wifi.py         credenziali Wi-Fi con nmcli
   preview.py      anteprime del README
   widgets/        dati e stato di ogni pagina (nessun disegno)
-  render/         disegno: tema e griglia, primitive, schedario, una pagina per modulo, effetti, bot
+  render/         disegno: tema e griglia, primitive, barra delle schede, una pagina per modulo, effetti, bot
   display/        uscite: framebuffer Linux e simulatore
 needle/tools.json funzioni che il modello Needle può riconoscere
 scripts/          aggiornamento e installazione dei servizi
@@ -287,6 +288,6 @@ da `main`, e solo se tutti i test passano. Storico delle versioni: [CHANGELOG.md
 - **Luci**: API locale del bridge Philips Hue; ricerca del bridge tramite discovery.meethue.com.
 - **Terminale nel browser**: [xterm.js](https://xtermjs.org) e addon-fit 5.5 / 0.10, licenza MIT
   (testo in `dash/static/xterm/LICENSE`).
-- **Caratteri**: Space Grotesk e Space Mono, SIL Open Font License 1.1 (testi in `fonts/`).
+- **Caratteri**: Inter, SIL Open Font License 1.1 (testo in `fonts/OFL-Inter.txt`).
 - **Codice**: il repository non contiene ancora un file di licenza; finché non viene aggiunto,
   valgono i diritti d'autore predefiniti.

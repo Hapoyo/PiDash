@@ -1,6 +1,6 @@
 # pi-dash — Note hardware
 
-Versione 0.10.0 · 2026-10-03
+Versione 2.0.0 · 2026-12-18
 
 ## 1. Schermo 3,5" SPI
 | Voce | Dato |

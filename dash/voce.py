@@ -32,8 +32,7 @@ MAX_TESTO = 200      # caratteri di una frase: Needle lavora su frasi brevi
 MAX_CORPO = 2048     # byte di una richiesta POST
 CERT_GIORNI = 825    # massimo accettato da iOS per un certificato installato a mano
 FONTS = Path(__file__).resolve().parents[1] / "fonts"
-FONT_FILES = {"/fonts/SpaceGrotesk.ttf": "SpaceGrotesk.ttf",
-              "/fonts/SpaceMono-Regular.ttf": "SpaceMono-Regular.ttf"}
+FONT_FILES = {"/fonts/Inter.ttf": "Inter.ttf"}
 
 Esegui = Callable[..., Any]
 
@@ -273,43 +272,49 @@ def avvia(cfg: dict[str, Any], events: queue.Queue[Any], stato: Callable[[], dic
 
 PAGINA = """<!doctype html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1d1815">
+<meta name="theme-color" content="#000000">
 <title>needle · voce</title>
 <style>
-@font-face{font-family:G;src:url(/fonts/SpaceGrotesk.ttf)}
-@font-face{font-family:M;src:url(/fonts/SpaceMono-Regular.ttf)}
-:root{--bg:#1d1815;--panel:#2a2320;--cream:#eee4cd;--tan:#a59b8c;--orange:#ee7b50;
-      --amber:#f2bb5b;--pink:#e8505b;--line:#5b514a}
+@font-face{font-family:G;src:url(/fonts/Inter.ttf)}
+@font-face{font-family:M;src:url(/fonts/Inter.ttf)}
+:root{--bg:#000000;--panel:#1c1c1e;--cream:#f2f2f7;--tan:#8e8e93;--orange:#ff9f0a;
+      --amber:#ffd60a;--pink:#ff453a;--blue:#0a84ff;--green:#30d158;--line:#3a3a3c;
+      --sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);
+      --sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right)}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--cream)}
-body{font-family:G,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;
-     align-items:center;gap:16px;padding:16px;-webkit-user-select:none;user-select:none}
+body{font-family:G,-apple-system,system-ui,sans-serif;font-weight:400;min-height:100vh;min-height:100dvh;
+     display:flex;flex-direction:column;align-items:center;gap:16px;
+     padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(24px + var(--sab)) calc(16px + var(--sal));-webkit-user-select:none;user-select:none}
 .w{width:100%;max-width:440px}
-.lab{font-family:M,monospace;font-size:12px;color:var(--tan);letter-spacing:.04em}
-header{display:flex;justify-content:space-between;align-items:center}
+.lab{font-family:M,sans-serif;font-size:13px;color:var(--tan);letter-spacing:0}
+header{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 4px;
+       position:sticky;top:0;z-index:5;background:rgba(0,0,0,.72);
+       -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
 #dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--line);
      margin-right:7px;vertical-align:0}
-.panel{background:var(--panel);border-radius:16px;padding:14px 16px;min-height:118px}
-#detto{font-size:26px;line-height:1.2;min-height:1.2em;margin-top:6px;word-break:break-word}
-#esito{font-size:18px;color:var(--amber);min-height:1.3em;margin-top:8px;word-break:break-word}
+.panel{background:var(--panel);border-radius:20px;padding:16px 18px;min-height:118px}
+#detto{font-size:26px;font-weight:600;line-height:1.2;min-height:1.2em;margin-top:6px;word-break:break-word}
+#esito{font-size:18px;color:var(--orange);min-height:1.3em;margin-top:8px;word-break:break-word}
 #parla{width:min(64vw,250px);aspect-ratio:1;border-radius:50%;border:0;margin:6px 0;
-       background:var(--orange);color:var(--bg);font:600 24px/1.15 G,sans-serif;
+       background:var(--orange);color:#000;font:600 24px/1.15 G,sans-serif;
        touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
-       transition:transform .12s,background .12s}
-#parla.on{background:var(--pink);transform:scale(1.06);animation:pulse 1.1s infinite}
+       transition:transform .12s,background .12s;box-shadow:none}
+#parla.on{background:var(--pink);color:#fff;transform:scale(1.06);animation:pulse 1.1s infinite}
 #parla:disabled{background:var(--line);color:var(--tan)}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(232,80,91,.55)}100%{box-shadow:0 0 0 30px rgba(232,80,91,0)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,69,58,.55)}100%{box-shadow:0 0 0 30px rgba(255,69,58,0)}}
 #avviso{color:var(--amber);font-size:15px;margin:0;display:none}
 form{display:flex;gap:8px}
-input{flex:1;min-width:0;font:18px G,sans-serif;padding:12px 14px;border-radius:12px;
-      border:1px solid var(--line);background:var(--panel);color:var(--cream);
+input{flex:1;min-width:0;min-height:48px;font:400 17px G,sans-serif;padding:12px 16px;border-radius:14px;
+      border:0;background:var(--panel);color:var(--cream);
       -webkit-user-select:text;user-select:text}
 input::placeholder{color:var(--tan)}
-button.s{font:600 16px G,sans-serif;padding:0 18px;border-radius:12px;border:0;
-         background:var(--cream);color:var(--bg)}
+input:focus{outline:2px solid var(--blue);outline-offset:0}
+button.s{font:600 16px G,sans-serif;min-height:48px;min-width:64px;padding:0 20px;border-radius:999px;border:0;
+         background:var(--blue);color:#fff}
 #frasi{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-#frasi button{font:14px M,monospace;padding:8px 12px;border-radius:999px;
-              border:1px solid var(--line);background:none;color:var(--cream)}
+#frasi button{font:400 15px M,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;
+              border:0;background:var(--panel);color:var(--blue)}
 </style></head><body>
 <header class="w"><span class="lab"><span id="dot"></span><span id="stato">needle</span></span>
 <span class="lab">pi-dash · voce</span></header>
@@ -325,7 +330,7 @@ button.s{font:600 16px G,sans-serif;padding:0 18px;border-radius:12px;border:0;
 const $=id=>document.getElementById(id);
 const tok=new URLSearchParams(location.search).get('t')||'';
 const H={'Content-Type':'application/json'};if(tok)H['X-Token']=tok;
-const COLORI={pronto:'#f2bb5b','penso…':'#ee7b50',offline:'#e8505b'};
+const COLORI={pronto:'#30d158','penso…':'#ff9f0a',offline:'#ff453a'};
 let attesa=false,frasi=false;
 function avviso(t){const a=$('avviso');a.textContent=t;a.style.display=t?'block':'none';}
 function esito(t){$('esito').textContent=t;}
@@ -335,11 +340,11 @@ async function stato(){
     if(r.status===403){avviso('codice mancante o sbagliato: apri il link completo, con ?t=…');return null;}
     const s=await r.json();
     $('stato').textContent='needle · '+s.stato;
-    $('dot').style.background=COLORI[s.stato]||'#5b514a';
+    $('dot').style.background=COLORI[s.stato]||'#3a3a3c';
     if(!frasi&&s.frasi){frasi=true;for(const q of s.frasi){const b=document.createElement('button');
       b.type='button';b.textContent=q;b.onclick=()=>invia(q);$('frasi').appendChild(b);}}
     return s;
-  }catch(e){$('stato').textContent='pi-dash non risponde';$('dot').style.background='#e8505b';return null;}
+  }catch(e){$('stato').textContent='pi-dash non risponde';$('dot').style.background='#ff453a';return null;}
 }
 const pausa=ms=>new Promise(r=>setTimeout(r,ms));
 async function aspetta(id){

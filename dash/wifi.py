@@ -111,6 +111,22 @@ def _profilo_esiste(ssid: str, esegui: Esegui) -> bool:
                for r in testo.splitlines())
 
 
+def riconnetti(esegui: Esegui = _esegui) -> str:
+    """Riprova il collegamento già salvato (senza toccare le credenziali); torna l'indirizzo IP.
+
+    Accende la radio e chiede a NetworkManager di attivare il profilo migliore dell'interfaccia
+    Wi-Fi: serve quando all'accensione il Pi non si è agganciato alla rete. Senza `sudo`: sul
+    Raspberry Pi OS l'utente del dashboard sta nel gruppo `netdev`, che può gestire il Wi-Fi.
+    """
+    dispositivo = _dispositivo(esegui)
+    esegui(["nmcli", "radio", "wifi", "on"])
+    codice, testo = esegui(["nmcli", "device", "connect", dispositivo])
+    if codice != 0:
+        raise WifiError(f"collegamento non riuscito: {_riassunto(testo)}")
+    codice, testo = esegui(["nmcli", "-g", "IP4.ADDRESS", "device", "show", dispositivo])
+    return testo.splitlines()[0].split("/")[0] if codice == 0 and testo.strip() else ""
+
+
 def aggiorna(ssid: str, password: str, esegui: Esegui = _esegui, root: bool | None = None) -> str:
     """Salva SSID e password (aggiorna il profilo o ne crea uno) e si collega; torna l'indirizzo IP.
 
