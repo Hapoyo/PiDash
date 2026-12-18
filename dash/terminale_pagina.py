@@ -2,7 +2,7 @@
 
 Tre viste nella stessa pagina: host (con le sessioni aperte e la chiave del Pi), terminale
 (xterm.js servito dal Pi, barra con Esc, Tab, Ctrl, frecce e comandi rapidi) e file (cartelle,
-scarica, carica, nuova cartella). Ogni testo che arriva dal Pi va nel DOM con `textContent`,
+briciole, filtro, scarica, carica, nuova cartella). Ogni testo che arriva dal Pi va nel DOM con `textContent`,
 mai come HTML: i nomi dei file possono contenere di tutto.
 """
 from __future__ import annotations
@@ -80,23 +80,50 @@ h2{font:400 13px M,sans-serif;color:var(--tan);letter-spacing:0;margin:24px 0 8p
       border-radius:18px;padding:12px;display:flex;gap:8px;align-items:center}
 #fine span{flex:1}
 /* file */
-#percorso{display:flex;gap:8px;margin:4px 0 10px}
-#percorso input{flex:1;min-width:0}
+#v-file{min-height:var(--vh)}
+#f-testa{position:sticky;top:0;z-index:5;margin:calc(-12px - var(--st)) -16px 0;padding:var(--st) 12px 0;
+         background:rgba(0,0,0,.72);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+#f-testa .barra{padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#f-bricio{display:flex;align-items:center;overflow-x:auto;scrollbar-width:none;padding:0 4px 4px;margin:0 -4px}
+#f-bricio::-webkit-scrollbar{display:none}
+#f-bricio .bc{flex:none;border:0;background:none;color:var(--tan);font:400 15px G,sans-serif;min-height:40px;padding:0 6px;border-radius:10px}
+#f-bricio .bc.on{color:var(--cream);font-weight:600}
+#f-bricio .bc:active{background:var(--panel)}
+#f-bricio .sep{flex:none;color:var(--line)}
+#f-spin{height:2px;margin:0 -12px;overflow:hidden;opacity:0;transition:opacity .15s}
+#f-spin.on{opacity:1}
+#f-spin i{display:block;height:100%;width:30%;background:var(--blue);animation:spin 1s ease-in-out infinite}
+@keyframes spin{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+#f-filtro{margin:10px 0 2px}
+#f-elenco.av{animation:av .14s ease-out}
+#f-elenco.ind{animation:ind .14s ease-out}
+@keyframes av{from{opacity:0;transform:translateX(14px)}}
+@keyframes ind{from{opacity:0;transform:translateX(-14px)}}
+@media(prefers-reduced-motion:reduce){#f-elenco.av,#f-elenco.ind{animation:none}}
 input,textarea{font:400 17px G,sans-serif;min-height:44px;padding:11px 14px;border-radius:14px;border:0;
                background:var(--panel);color:var(--cream);width:100%}
 textarea{font:400 15px ui-monospace,Menlo,monospace;min-height:96px}
 input:focus,textarea:focus{outline:2px solid var(--blue)}
 input::placeholder,textarea::placeholder{color:var(--tan)}
 .strum{display:flex;gap:8px;margin-bottom:10px}
-.riga{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line);
-      min-height:48px;cursor:pointer}
+.riga{display:flex;align-items:center;gap:12px;padding:6px 4px;border-bottom:1px solid var(--line);
+      min-height:52px;cursor:pointer}
 .riga:active{background:var(--panel)}
-.riga .ic{width:22px;flex:none;color:var(--tan);font:400 15px M,sans-serif;text-align:center}
-.riga.d .ic{color:var(--blue)}
+.riga svg{width:24px;height:24px;flex:none;fill:var(--tan)}
+.riga.d svg{fill:var(--blue)}
 .riga .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .riga.d .n{font-weight:600}
-.riga .m{font:400 12px M,sans-serif;color:var(--tan);text-align:right;flex:none}
-#barra-car{height:6px;border-radius:3px;background:var(--panel);overflow:hidden;margin-bottom:10px}
+.riga .m{font:400 12px/1.3 M,sans-serif;color:var(--tan);text-align:right;flex:none;white-space:pre}
+.vuoto{text-align:center;padding:40px 0}
+.vuoto .btn{margin-top:12px}
+#f-piu{position:fixed;right:calc(20px + var(--sr));bottom:calc(20px + var(--sb));width:56px;height:56px;border:0;
+       border-radius:28px;background:var(--blue);color:#fff;font:300 32px/1 G,sans-serif;z-index:10;
+       box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#f-piu:active{opacity:.7}
+#f-menu{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+#f-menu div{width:100%;max-width:560px;display:grid;gap:8px;padding:16px 16px calc(16px + var(--sb));
+            background:rgba(28,28,30,.85);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:24px 24px 0 0}
+#barra-car{height:6px;border-radius:3px;background:var(--panel);overflow:hidden;margin:10px 0}
 #barra-car div{height:100%;width:0;background:var(--blue);transition:width .2s}
 /* modulo host */
 #modulo{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:flex-end;
@@ -143,17 +170,24 @@ input::placeholder,textarea::placeholder{color:var(--tan)}
 </div>
 
 <div id="v-file" class="vista hide">
- <div class="barra" style="padding:0;margin-bottom:6px"><button class="icon" id="f-indietro" aria-label="indietro">‹</button>
-  <span class="tit" id="f-titolo"></span>
-  <button class="icon" id="f-term" aria-label="terminale">&gt;_</button></div>
- <form id="percorso"><input id="f-percorso" autocomplete="off" autocapitalize="off" spellcheck="false"
-   enterkeyhint="go" placeholder="cartella"><button class="btn q">vai</button></form>
- <div class="strum"><button class="btn q f" id="f-su">↑ su</button>
-  <button class="btn q f" id="f-nuova">+ cartella</button>
-  <button class="btn o f" id="f-carica">carica</button>
-  <input type="file" id="f-input" multiple class="hide"></div>
+ <div id="f-testa">
+  <div class="barra"><button class="icon" id="f-indietro" aria-label="indietro">‹</button>
+   <span class="tit" id="f-titolo"></span>
+   <button class="icon" id="f-cerca" aria-label="cerca">⌕</button>
+   <button class="icon" id="f-term" aria-label="terminale">&gt;_</button></div>
+  <div id="f-bricio"></div>
+  <div id="f-spin"><i></i></div>
+ </div>
+ <input id="f-filtro" class="hide" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"
+   placeholder="filtra">
  <div id="barra-car" class="hide"><div></div></div>
  <div id="f-elenco"></div>
+ <button id="f-piu" aria-label="aggiungi">+</button>
+ <input type="file" id="f-input" multiple class="hide">
+ <div id="f-menu" class="hide"><div>
+  <button class="btn q" id="f-carica">carica file</button>
+  <button class="btn q" id="f-nuova">nuova cartella</button>
+  <button class="btn q" id="f-vai">vai a un percorso…</button></div></div>
 </div>
 
 <div id="modulo" class="hide"><form id="m-form" autocomplete="off">
@@ -219,7 +253,7 @@ function disegnaHome(){
     c.append(ed,el('div','sub',sotto(h)));
     const az=el('div','az');
     const t=el('button','btn o f','terminale');t.onclick=()=>apri(h.id);
-    const f=el('button','btn q f','file');f.onclick=()=>file(h.id,'');
+    const f=el('button','btn q f','file');f.onclick=()=>entra_file(h.id);
     az.append(t,f);c.append(az);box.append(c);
   }
   const ap=$('aperte');ap.replaceChildren();
@@ -340,7 +374,7 @@ $('t-indietro').onclick=()=>{cur=null;mostra('home');carica();};
 $('t-chiudi').onclick=async()=>{const s=cur;if(!s)return;
   if(!s.finita&&!confirm('Chiudere il terminale?'))return;
   cur=null;try{await api('/api/term/chiudi',{s:s.id});}catch(e){}mostra('home');carica();};
-$('t-file').onclick=()=>{if(cur){const h=cur.host;cur=null;file(h,'');}};
+$('t-file').onclick=()=>{if(cur){const h=cur.host;cur=null;entra_file(h);}};
 $('fine-riapri').onclick=()=>{if(cur){const h=cur.host,m=cur.modo;api('/api/term/chiudi',{s:cur.id}).catch(()=>{});cur=null;apri(h,m);}};
 const TASTI={esc:'\x1b',tab:'\t',cc:'\x03'};
 for(const b of $('tasti').children){
@@ -361,43 +395,93 @@ for(const b of $('tasti').children){
 }
 
 // --- file ------------------------------------------------------------------
-let fh='',fp='',fvoci=[];
+let fh='',fp='',fvoci=[],fgen=0,ftroncato=false;
+const FC=new Map();           // elenchi già visti: si mostrano subito, poi si aggiornano
+const ricorda=hid=>{try{return localStorage.getItem('pidash-fp-'+hid)||'';}catch(e){return '';}};
+const ricordaSalva=(hid,p)=>{try{localStorage.setItem('pidash-fp-'+hid,p);}catch(e){}};
 function dim(n){if(n<1024)return n+' B';const u=['kB','MB','GB','TB'];let i=-1;do{n/=1024;i++;}while(n>=1024&&i<3);
   return (n<10?n.toFixed(1):Math.round(n))+' '+u[i];}
 function data(s){const d=new Date(s*1000);const p=x=>String(x).padStart(2,'0');
   return p(d.getDate())+'/'+p(d.getMonth()+1)+(d.getFullYear()!==new Date().getFullYear()?'/'+d.getFullYear():' '+p(d.getHours())+':'+p(d.getMinutes()));}
-async function file(hid,p){
-  fh=hid;const h=trova(hid);$('f-titolo').textContent=h?h.nome:hid;mostra('file');
-  $('f-elenco').replaceChildren(el('p','nota','carico…'));
-  try{const r=await api('/api/file/elenco?h='+encodeURIComponent(hid)+'&p='+encodeURIComponent(p));
-    fp=r.percorso;fvoci=r.voci;$('f-percorso').value=fp;disegnaFile(r.troncato);}
-  catch(e){$('f-elenco').replaceChildren(el('p','nota',e.message));if(p)$('f-percorso').value=p;}
+function genitore(p){const lead=p.startsWith('/')?'/':'',parti=p.split('/').filter(Boolean);
+  if(parti.length>1)return lead+parti.slice(0,-1).join('/');return lead&&parti.length?'/':null;}
+function entra_file(hid){file(hid,ricorda(hid),'avanti',false,true);}
+async function file(hid,p,dir,fresco,ripiega){
+  const gen=++fgen;
+  if(hid!==fh){fh=hid;fp='';fvoci=[];$('f-elenco').replaceChildren();}
+  if(p!==fp)chiudiFiltro();
+  const h=trova(hid);$('f-titolo').textContent=h?h.nome:hid;mostra('file');
+  const k=hid+'\0'+p;let mostrato=false;
+  if(!fresco&&FC.has(k)){applica(FC.get(k),dir);mostrato=true;}
+  $('f-spin').classList.add('on');
+  try{
+    const r=await api('/api/file/elenco?h='+encodeURIComponent(hid)+'&p='+encodeURIComponent(p));
+    if(gen!==fgen)return;
+    FC.set(k,r);FC.set(hid+'\0'+r.percorso,r);ricordaSalva(hid,r.percorso);
+    applica(r,mostrato?null:dir);
+  }catch(e){
+    if(gen!==fgen)return;
+    if(ripiega&&p){ricordaSalva(hid,'');return file(hid,'',dir);}
+    if(mostrato){toast(e.message);}
+    else{const b=el('div','vuoto');b.append(el('p','nota',e.message));
+      const rp=el('button','btn q','riprova');rp.onclick=()=>file(hid,p,dir,true);b.append(rp);
+      $('f-elenco').replaceChildren(b);}
+  }finally{if(gen===fgen)$('f-spin').classList.remove('on');}
 }
-function figlio(n){return (fp==='/'?'':fp)+'/'+n;}
-function disegnaFile(troncato){
-  const box=$('f-elenco');box.replaceChildren();
-  if(!fvoci.length)box.append(el('p','nota','cartella vuota'));
-  for(const v of fvoci){
-    const r=el('div','riga '+(v.tipo==='d'?'d':''));
-    r.append(el('span','ic',v.tipo==='d'?'▸':v.tipo==='l'?'↪':'·'),el('span','n',v.nome+(v.tipo==='d'?'/':'')),
-      el('span','m',v.tipo==='d'?data(v.mod):dim(v.dim)+'\n'+data(v.mod)));
-    r.querySelector('.m').style.whiteSpace='pre';
-    r.onclick=()=>{if(v.tipo==='d'||v.tipo==='l'&&!v.dim)file(fh,figlio(v.nome));else scarica(v.nome);};
+function applica(r,dir){
+  fp=r.percorso;fvoci=r.voci;ftroncato=r.troncato;
+  disegnaBricio();disegnaFile();
+  if(dir){const b=$('f-elenco');b.classList.remove('av','ind');void b.offsetWidth;b.classList.add(dir==='indietro'?'ind':'av');}
+}
+function disegnaBricio(){
+  const b=$('f-bricio');b.replaceChildren();
+  const lead=fp.startsWith('/')?'/':'',parti=fp.split('/').filter(Boolean);
+  const segs=lead?[['/','/']]:[];
+  parti.forEach((n,i)=>segs.push([n,lead+parti.slice(0,i+1).join('/')]));
+  segs.forEach(([n,p],i)=>{
+    if(i&&!(lead&&i===1))b.append(el('span','sep','›'));
+    const c=el('button','bc'+(i===segs.length-1?' on':''),n);
+    c.onclick=()=>{if(p!==fp)file(fh,p,'indietro');};b.append(c);});
+  b.scrollLeft=b.scrollWidth;
+}
+const figlio=n=>(fp==='/'?'':fp)+'/'+n;
+function icona(cartella){
+  const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
+  s.setAttribute('viewBox','0 0 24 24');
+  p.setAttribute('d',cartella?'M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.5h7A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z'
+    :'M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z');
+  s.append(p);return s;}
+function disegnaFile(){
+  const box=$('f-elenco'),q=$('f-filtro').value.trim().toLowerCase();box.replaceChildren();
+  const voci=q?fvoci.filter(v=>v.nome.toLowerCase().includes(q)):fvoci;
+  if(!voci.length){const b=el('div','vuoto');b.append(el('p','nota',q?'nessun risultato':'cartella vuota'));box.append(b);}
+  for(const v of voci){
+    const cart=v.tipo==='d'||v.tipo==='l'&&!v.dim;
+    const r=el('div','riga'+(cart?' d':''));r.setAttribute('role','button');
+    r.append(icona(cart),el('span','n',v.nome),el('span','m',cart?data(v.mod):dim(v.dim)+'\n'+data(v.mod)));
+    r.onclick=()=>{if(cart)file(fh,figlio(v.nome),'avanti');else scarica(v.nome);};
     box.append(r);
   }
-  if(troncato)box.append(el('p','nota','cartella con troppe voci: ne vedi solo una parte'));
+  if(ftroncato)box.append(el('p','nota','cartella con troppe voci: ne vedi solo una parte'));
 }
 function scarica(nome){
   const a=document.createElement('a');
   a.href='/api/file/scarica?h='+encodeURIComponent(fh)+'&p='+encodeURIComponent(figlio(nome))+'&t='+encodeURIComponent(tok);
   a.download=nome;document.body.append(a);a.click();a.remove();
 }
-$('f-indietro').onclick=()=>{mostra('home');carica();};
+function su(){const g=genitore(fp);if(g!==null)file(fh,g,'indietro');else{mostra('home');carica();}}
+function apriFiltro(){$('f-filtro').classList.remove('hide');$('f-filtro').focus();}
+function chiudiFiltro(){$('f-filtro').value='';$('f-filtro').classList.add('hide');}
+$('f-indietro').onclick=su;
 $('f-term').onclick=()=>apri(fh);
-$('percorso').onsubmit=e=>{e.preventDefault();$('f-percorso').blur();file(fh,$('f-percorso').value.trim());};
-$('f-su').onclick=()=>{if(fp&&fp!=='/')file(fh,fp.replace(/\/[^/]*$/,'')||'/');};
+$('f-cerca').onclick=()=>{if($('f-filtro').classList.contains('hide'))apriFiltro();else{chiudiFiltro();disegnaFile();}};
+$('f-filtro').oninput=disegnaFile;
+$('f-filtro').onkeydown=e=>{if(e.key==='Enter')e.target.blur();};
+$('f-piu').onclick=()=>$('f-menu').classList.remove('hide');
+$('f-menu').onclick=e=>{if(e.target.id==='f-menu'||e.target.tagName==='BUTTON')$('f-menu').classList.add('hide');};
+$('f-vai').onclick=()=>{const p=prompt('Percorso della cartella',fp);if(p&&p.trim())file(fh,p.trim(),'avanti');};
 $('f-nuova').onclick=async()=>{const n=prompt('Nome della nuova cartella');if(!n)return;
-  try{await api('/api/file/cartella',{h:fh,p:fp,nome:n});file(fh,fp);}catch(e){toast(e.message);}};
+  try{await api('/api/file/cartella',{h:fh,p:fp,nome:n});file(fh,fp,null,true);}catch(e){toast(e.message);}};
 $('f-carica').onclick=()=>$('f-input').click();
 $('f-input').onchange=async()=>{
   const files=[...$('f-input').files];$('f-input').value='';
@@ -405,8 +489,14 @@ $('f-input').onchange=async()=>{
     if(fvoci.some(v=>v.nome===f.name)&&!confirm(f.name+' esiste già: sostituirlo?'))continue;
     try{await invia(f);toast(f.name+' caricato',1);}catch(e){toast(f.name+': '+e.message);}
   }
-  file(fh,fp);
+  file(fh,fp,null,true);
 };
+// gesti: scorri da sinistra verso destra = cartella superiore; tira giù dalla cima = filtro
+let tx=0,ty=0,ty0=0;
+$('v-file').addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;ty0=scrollY;},{passive:true});
+$('v-file').addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;
+  if(tx<80&&dx>70&&Math.abs(dy)<50)su();
+  else if(ty0<=0&&dy>70&&Math.abs(dx)<40&&$('f-filtro').classList.contains('hide'))apriFiltro();},{passive:true});
 function invia(f){return new Promise((ok,ko)=>{
   const x=new XMLHttpRequest(),bar=$('barra-car');
   x.open('POST','/api/file/carica?h='+encodeURIComponent(fh)+'&p='+encodeURIComponent(fp)+'&n='+encodeURIComponent(f.name));

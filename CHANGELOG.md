@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2.0.0 — 2026-12-18
+- **Terminale: file più immediati sul telefono**: percorso a briciole toccabili, "‹" e swipe dal bordo per
+  tornare su, cartelle che si aprono subito, filtro mentre si scrive, ultima cartella ricordata per dispositivo,
+  un solo "+" per caricare, creare una cartella o andare a un percorso.
 - **Liquid glass**: pannelli e barra delle schede in vetro (sfondo sfocato che traspare, sfumatura, filo di
   luce sul bordo) su un fondo con due aloni morbidi. Palette ridotta: arancio come unico accento (il
   giallo è diventato arancio chiaro), rosso solo per avvisi, il resto in vetro scuro o perla.
