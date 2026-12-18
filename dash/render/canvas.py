@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from ..layout import Box
 from ..motion import Fx, Slot
@@ -18,6 +18,32 @@ from .theme import GRID, fit, font, px, text_mask
 
 Color = str | tuple[int, int, int]
 _GRADIENTS: dict[tuple, tuple[Image.Image, Image.Image]] = {}  # sfumature dei pannelli già pronte
+
+
+PEARL = ("cream", "paper", "tan")        # riempimenti chiari: vetro smerigliato perla
+_BACKDROPS: dict[tuple, Image.Image] = {}
+
+
+def backdrop(w: int, h: int, colors: dict[str, tuple[int, int, int]]) -> Image.Image:
+    """Fondo dello schermo: sfumatura quasi nera con due aloni sfocati (arancio e blu spento),
+    quello che il vetro dei pannelli lascia intravedere. In cache per dimensione."""
+    key = (w, h, colors["bg"], colors["orange"], colors["blue"])
+    img = _BACKDROPS.get(key)
+    if img is None:
+        bg = colors["bg"]
+        img = Image.new("RGB", (w, h), bg)
+        glow = Image.new("RGB", (w, h), bg)
+        d = ImageDraw.Draw(glow)
+        r = max(w, h) * 0.34
+        for (cx, cy), col, k in (((w * 0.92, h * 0.05), colors["orange"], 0.34),
+                                 ((w * 0.04, h * 0.98), colors["blue"], 0.30)):
+            tint = tuple(round(b + (c - b) * k) for b, c in zip(bg, col))
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=tint)
+        img = glow.filter(ImageFilter.GaussianBlur(r * 0.55))
+        _BACKDROPS[key] = img
+        if len(_BACKDROPS) > 8:
+            _BACKDROPS.pop(next(iter(_BACKDROPS)))
+    return img.copy()
 
 
 class Canvas:
@@ -59,22 +85,78 @@ class Canvas:
     # --- forme -------------------------------------------------------------
     def rect(self, box: Box | tuple[float, float, float, float], fill: Color | None,
              outline: Color | None = None, width: int | None = None, r: int | None = None) -> None:
-        """Rettangolo arrotondato (raggio della griglia se `r` manca); `box` Box o (x0, y0, x1, y1)."""
+        """Rettangolo arrotondato (raggio della griglia se `r` manca); `box` Box o (x0, y0, x1, y1).
+
+        Il riempimento "panel" è vetro scuro (come `solid`), con un filo di luce al posto del
+        contorno "line".
+        """
         xy = box.rect if isinstance(box, Box) else box
+        if fill == "panel":
+            self.solid(box, "panel", r=r)
+            if outline is not None and outline != "line":
+                self.d.rounded_rectangle(xy, radius=self.radius if r is None else r,
+                                         outline=self.rgb(outline),
+                                         width=self.line if width is None else width)
+            return
         self.d.rounded_rectangle(xy, radius=self.radius if r is None else r,
                                  fill=None if fill is None else self.rgb(fill),
                                  outline=None if outline is None else self.rgb(outline),
                                  width=self.line if width is None else width)
 
+    @staticmethod
+    def _strip(w: int, h: int, top: tuple[int, int, int], bottom: tuple[int, int, int]) -> Image.Image:
+        """Sfumatura verticale `top` → `bottom` di w × h pixel (una colonna, poi allargata)."""
+        key = ("strip", h, top, bottom)
+        col = _GRADIENTS.get(key)
+        if col is None:
+            col = Image.new("RGB", (1, h))
+            for y in range(h):
+                f = y / max(1, h - 1)
+                col.putpixel((0, y), tuple(round(a + (b - a) * f) for a, b in zip(top, bottom)))
+            _GRADIENTS[key] = col  # type: ignore[assignment]
+            if len(_GRADIENTS) > 96:
+                _GRADIENTS.pop(next(iter(_GRADIENTS)))
+        return col.resize((w, h))
+
+    def on(self, fill: str) -> str:
+        """Colore del testo sopra un riempimento: chiaro sul vetro scuro, scuro sugli altri."""
+        return "cream" if fill == "panel" else "ink"
+
     def solid(self, box: Box | tuple[float, float, float, float], fill: str, r: int | None = None,
-) -> None:
-        """Scheda iOS: tinta unita con angoli grandi, senza sfumature né ombre. Come `rect`."""
-        self.rect(box, fill, r=r)
+              ) -> None:
+        """Vetro (liquid glass): sfondo sfocato che traspare sotto una sfumatura della tinta, filo
+        di luce lungo il bordo alto e contorno chiaro. Stesso ingombro di `rect`.
+
+        "panel" è vetro scuro, "cream"/"paper"/"tan" perla, gli altri colori vetro colorato.
+        """
+        xy = tuple(round(v) for v in (box.rect if isinstance(box, Box) else box))
+        r = self.radius if r is None else r
+        x0, y0, x1, y1 = xy
+        w, h = x1 - x0 + 1, y1 - y0 + 1
+        if w < 6 or h < 6 or x0 < 0 or y0 < 0 or x1 >= self.img.width or y1 >= self.img.height:
+            self.d.rounded_rectangle(xy, radius=r, fill=self.rgb(fill))
+            return
+        if fill == "panel":
+            top, bottom, alpha = (self.mix("panel", "paper", 0.16), self.mix("panel", "paper", 0.03), 0.80)
+        elif fill in PEARL:
+            top, bottom, alpha = (self.mix(fill, "paper", 0.45), self.mix(fill, "ink", 0.10), 0.90)
+        else:
+            top, bottom, alpha = (self.mix(fill, "paper", 0.30), self.mix(fill, "ink", 0.22), 0.94)
+        back = self.img.crop((x0, y0, x1 + 1, y1 + 1)).filter(ImageFilter.GaussianBlur(self.px(5)))
+        glass = Image.blend(back, self._strip(w, h, top, bottom), alpha)
+        mask = Image.new("L", (w, h))
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), radius=r, fill=255)
+        self.img.paste(glass, (x0, y0), mask)
+        edge = self.mix(fill, "paper", 0.55 if fill != "panel" else 0.30)
+        self.d.rounded_rectangle(xy, radius=r, outline=self.mix(fill, "paper", 0.18 if fill == "panel" else 0.30),
+                                 width=self.line)
+        self.d.line((x0 + r, y0 + 1, x1 - r, y0 + 1), fill=edge, width=1)  # riflesso del bordo alto
 
     def key(self, box: Box, fill: str, outline: Color | None, width: int | None = None) -> None:
-        """Bottone: tinta unita con contorno sottile."""
+        """Bottone di vetro; un contorno diverso da "line" (evidenza) si disegna sopra."""
         self.solid(box, fill)
-        self.rect(box, None, outline, width)
+        if outline is not None and outline != "line":
+            self.rect(box, None, outline, width)
 
     def icon(self, kind: str, box: Box, color: Color, bg: Color) -> None:
         """Icona meteo a linee piene (sole, nuvola, pioggia, neve, temporale, nebbia) in `box`."""
@@ -213,25 +295,27 @@ class Canvas:
         libera quella larghezza a destra, per tutta l'altezza (anello del vento).
         """
         self.solid(box, fill)
+        ink = self.on(fill)
+        sec = "tan" if fill == "panel" else "ink"  # etichetta del pannello
         pad = self.pad
         lab_h = self.height(self.f_label)
         if box.h < 2 * pad + 2 * lab_h + self.gap:  # riga unica: etichetta … numero
-            self.label((box.x + pad, box.y + box.h / 2), label, "ink", "lm")
+            self.label((box.x + pad, box.y + box.h / 2), label, sec, "lm")
             room = box.w - 2 * pad - round(self.f_label.getlength(label.lower())) - self.gap
             num = Box(box.right - pad - room, box.y + pad // 2, room, box.h - pad)
-            self.big(num, value, "ink", anchor="rs", pos=(box.right - pad, num.bottom), ref=ref,
+            self.big(num, value, ink, anchor="rs", pos=(box.right - pad, num.bottom), ref=ref,
                      slot=slot, bg=fill, live=live)
             return
-        self.label((box.x + pad, box.y + pad), label, "ink")
+        self.label((box.x + pad, box.y + pad), label, sec)
         foot_h = self.height(self.f_small) + self.gap if foot else 0
         top = box.y + pad + lab_h + self.gap
         num = Box(box.x + pad, top, box.w - 2 * pad - reserve, box.bottom - pad - foot_h - top)
         if foot and any(c in "gjpqy" for c in (ref or value)):  # la coda delle lettere sotto la linea
             num = Box(num.x, num.y, num.w, num.h - round(num.h * 0.2))  # di base non tocca il dettaglio
         if num.h > self.px(10):
-            self.big(num, value, "ink", ref=ref, slot=slot, bg=fill, live=live)
+            self.big(num, value, ink, ref=ref, slot=slot, bg=fill, live=live)
         if foot:
-            self.label((box.x + pad, box.bottom - pad), foot, "ink", "ld", small=True)
+            self.label((box.x + pad, box.bottom - pad), foot, sec, "ld", small=True)
 
     def row_step(self) -> int:
         """Passo verticale fra righe di etichette."""

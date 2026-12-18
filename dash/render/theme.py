@@ -17,13 +17,13 @@ from PIL import Image, ImageDraw, ImageFont
 log = logging.getLogger(__name__)
 
 PALETTE: dict[str, str] = {
-    "bg": "#000000",       # fondo (systemBackground scuro)
+    "bg": "#050507",       # fondo (nero con una punta di blu)
     "panel": "#1c1c1e",    # scheda (secondarySystemBackground)
     "cream": "#f2f2f7",    # testo primario, barra delle schede
     "paper": "#ffffff",    # bianco (testo sui colori pieni)
     "tan": "#8e8e93",      # testo secondario (secondaryLabel)
     "orange": "#ff9f0a",   # systemOrange
-    "amber": "#ffd60a",    # systemYellow
+    "amber": "#ffb340",    # arancio chiaro: stessa famiglia dell'accento, niente giallo
     "pink": "#ff453a",     # systemRed (avvisi e allarmi)
     "blue": "#0a84ff",     # systemBlue
     "green": "#30d158",    # systemGreen

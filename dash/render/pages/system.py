@@ -19,7 +19,7 @@ def draw(cv: Canvas, b: Box, app: App, now: datetime) -> None:
     g = cv.gap
     # riga 1: tre pannelli con la stessa taglia di numero
     top = Box(b.x, b.y, b.w, round(b.h * 0.40))
-    cells = [("cpu", st.cpu, "orange"), ("ram", st.ram_frac, "cream"), ("disco", st.disk_frac, "tan")]
+    cells = [("cpu", st.cpu, "orange"), ("ram", st.ram_frac, "panel"), ("disco", st.disk_frac, "panel")]
     cw = (top.w - 2 * g) / 3
     for i, (k, v, col) in enumerate(cells):
         cb = Box(round(top.x + i * (cw + g)), top.y, round(cw), top.h)

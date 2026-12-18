@@ -232,3 +232,6 @@ le regole operative stanno in [CLAUDE.md](../CLAUDE.md).
   accende e non si aggancia alla rete e finora serviva spegnerlo e riaccenderlo. Senza `sudo`: l'utente del
   dashboard sta nel gruppo `netdev`, che può gestire il Wi-Fi (nessuna regola sudoers da installare). Non
   tocca le credenziali; il risultato (indirizzo IP o errore) compare nella riga di stato.
+- Vetro (liquid glass) senza trasparenza vera: Pillow non ha alfa sul framebuffer, quindi `Canvas.solid` sfoca il
+  pezzo di fondo sotto il pannello e lo mescola con una sfumatura della tinta; `backdrop()` dà il fondo con due
+  aloni (cache per dimensione). Pochi colori: arancio come accento, rosso solo per gli avvisi.

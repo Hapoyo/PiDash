@@ -108,9 +108,9 @@ def draw(cv: Canvas, b: Box, app: App, now: datetime) -> None:
              ref="00 g", slot="github.eta")
     half = (top.h - g) // 2
     sx = main.right + g
-    cv.panel(Box(sx, top.y, top.right - sx, half), "tan", "issue", str(repo.issue), ref="00",
+    cv.panel(Box(sx, top.y, top.right - sx, half), "panel", "issue", str(repo.issue), ref="00",
              slot="github.issue")
-    cv.panel(Box(sx, top.y + half + g, top.right - sx, top.h - half - g), "orange", "pr",
+    cv.panel(Box(sx, top.y + half + g, top.right - sx, top.h - half - g), "panel", "pr",
              str(repo.pr), ref="00", slot="github.pr")
     # prossimo passo: dal file del repository, altrimenti come aggiungerlo
     cv.rect(nxt, "panel", "amber" if repo.prossimo else "line")

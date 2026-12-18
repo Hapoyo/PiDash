@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2.0.0 — 2026-12-18
+- **Liquid glass**: pannelli e barra delle schede in vetro (sfondo sfocato che traspare, sfumatura, filo di
+  luce sul bordo) su un fondo con due aloni morbidi. Palette ridotta: arancio come unico accento (il
+  giallo è diventato arancio chiaro), rosso solo per avvisi, il resto in vetro scuro o perla.
 - **Wi-Fi: nuovo tentativo automatico all'avvio**: se dopo `wifi.attesa_s` (30 s) il Pi non è collegato,
   riprova fino a `wifi.tentativi` (5) volte con pause crescenti, avvisando nella riga di stato delle
   Impostazioni; `wifi.auto: false` lo spegne. Il bottone "wi-fi" resta come riserva.

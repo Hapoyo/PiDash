@@ -49,9 +49,9 @@ def draw(cv: Canvas, b: Box, app: App, now: datetime) -> None:
     # riga 2: tre valori su una riga ciascuno (etichetta … numero)
     mid = Box(b.x, left.bottom + g, b.w, max(cv.px(28), round(b.h * 0.14)))
     cw = (mid.w - 2 * g) / 3
-    cells = [("pioggia", f"{rain:.0f}%", "pink"),
-             ("umidità", f"{cur.get('relative_humidity_2m', 0):.0f}%", "tan"),
-             ("pressione", f"{cur.get('pressure_msl', 0):.0f}", "amber")]
+    cells = [("pioggia", f"{rain:.0f}%", "panel"),
+             ("umidità", f"{cur.get('relative_humidity_2m', 0):.0f}%", "panel"),
+             ("pressione", f"{cur.get('pressure_msl', 0):.0f}", "panel")]
     for i, (k, v, col) in enumerate(cells):
         cb = Box(round(mid.x + i * (cw + g)), mid.y, round(cw), mid.h)
         cv.panel(cb, col, k, v, ref="1013", slot=f"weather.{k}")

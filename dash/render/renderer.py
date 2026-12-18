@@ -10,7 +10,7 @@ from PIL import Image, ImageColor
 from ..layout import Box
 from ..motion import Fx, Motion, Slot
 from . import effects, folders
-from .canvas import Canvas
+from .canvas import Canvas, backdrop
 from .pages import HITS, PAGES, calibrate
 from .theme import PALETTE, unit
 
@@ -54,7 +54,7 @@ class CyberRenderer:
     def render(self, app: App, now: datetime) -> Image.Image:
         """Disegna la pagina corrente: contenuto + barra delle schede."""
         w, h = app.frame_size()
-        cv = Canvas(Image.new("RGB", (w, h), self.c["bg"]), self.c, unit(w, h))
+        cv = Canvas(backdrop(w, h, self.c), self.c, unit(w, h))
         if app.calib is not None:  # calibrazione del touch: schermo intero, niente schedario
             calibrate.draw_screen(cv, w, h, app.calib)
             self.slots, self.fx = cv.slots, cv.fx
