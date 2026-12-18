@@ -126,7 +126,7 @@ class NeedleWidget(Widget):
         self.demo = True
         with self._lock:
             self._online = True
-            self._last = Risposta(self.queries[0] if self.queries else "", ("get_weather(city=Ventotene)",),
+            self._last = Risposta(self.queries[0] if self.queries else "", ("set_weather_city(city=)",),
                                   0.95, 2210, esito="apro il meteo", t=self._clock())
 
     # --- stato -----------------------------------------------------------

@@ -21,17 +21,23 @@ CHIP_H = 48    # altezza massima di una riga di bottoni (pixel a 480×320): como
 NAME_W = 92    # colonna dei nomi delle righe
 SEZIONI = ("schede", "luminosità", "sistema")
 POWER_H = 30   # riga del grafico della tensione
+PER_RIGA = 3   # bottoni delle schede per riga
 
 
-def _rows(b: Box, u: float) -> tuple[list[Box], Box, Box]:
+def _rows(b: Box, u: float, n: int = 0) -> tuple[list[Box], Box, Box]:
     """Tre righe di bottoni e il grafico della tensione (senza la colonna dei nomi), stato in fondo."""
     g = px(GRID.gap, u)
     foot_h = font("mono", px(GRID.small, u)).getbbox("Hgjà", anchor="la")[3] + g
     power_h = px(POWER_H, u)
     avail = b.h - foot_h - power_h - g
-    h = min(px(CHIP_H, u), (avail - 2 * g) // 3)
+    righe = 2 if n > PER_RIGA else 1   # con molte schede i bottoni vanno su due righe: testo leggibile
+    h = min(px(CHIP_H, u), (avail - (righe + 1) * g) // (righe + 2))
     x = b.x + px(NAME_W, u)
-    rows = [Box(x, b.y + i * (h + g), b.right - x, h) for i in range(3)]
+    alte = [righe * h + (righe - 1) * g, h, h]
+    rows, y = [], b.y
+    for hh in alte:
+        rows.append(Box(x, y, b.right - x, hh))
+        y += hh + g
     power = Box(x, rows[-1].bottom + g, b.right - x, power_h)
     return rows, power, Box(b.x, b.bottom - foot_h + g, b.w, foot_h - g)
 
@@ -68,8 +74,9 @@ def _system(row: Box, u: float) -> tuple[Box, Box, Box]:
 
 
 def hits(b: Box, widget: Any, u: float) -> list[tuple[Box, str]]:
-    rows, _, _ = _rows(b, u)
-    out = [(cb, f"voce:{i}") for i, cb in enumerate(chips(rows[0], len(widget.voci()), u))]
+    n = len(widget.voci())
+    rows, _, _ = _rows(b, u, n)
+    out = [(cb, f"voce:{i}") for i, cb in enumerate(chips(rows[0], n, u, PER_RIGA if n > PER_RIGA else 0))]
     minus, _, plus = _light(rows[1], u)
     calibra, wifi, spegni = _system(rows[2], u)
     return out + [(minus, "luce:-10"), (plus, "luce:10"), (calibra, "calibra"), (wifi, "wifi"),
@@ -84,14 +91,14 @@ def _button(cv: Canvas, box: Box, text: str, f: Any, fill: str = "panel", ink: s
 
 def draw(cv: Canvas, b: Box, app: App, now: datetime) -> None:
     widget: Any = app.page.widget
-    rows, power_box, foot = _rows(b, cv.u)
+    voci = widget.voci()
+    rows, power_box, foot = _rows(b, cv.u, len(voci))
     pad = cv.pad
     for name, row in zip(SEZIONI + ("tensione",), rows + [power_box]):
         cv.label((b.x, row.y + row.h / 2), name, "tan", "lm")
     _power(cv, power_box, widget.alimentazione())
     # schede: una voce per tipo, "+" aggiunge, "−" toglie (in tan)
-    voci = widget.voci()
-    riquadri = chips(rows[0], len(voci), cv.u)
+    riquadri = chips(rows[0], len(voci), cv.u, PER_RIGA if len(voci) > PER_RIGA else 0)
     if riquadri:
         # stesso corpo per tutti, preso dall'etichetta più lunga (almeno "sveglia"): con più
         # schede i bottoni si stringono e "+ terminale" deve restare dentro il suo

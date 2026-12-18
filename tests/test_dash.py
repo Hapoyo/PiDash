@@ -763,7 +763,7 @@ class TestNeedle(unittest.TestCase):
         w.on_hit("q:0", datetime(2026, 9, 24, 7, 42))
         self._wait(w)
         self.assertEqual(chiamate, [("http://127.0.0.1:8090/reset", {}),
-                                    ("http://127.0.0.1:8090/complete", {"input": "meteo a ventotene"})])
+                                    ("http://127.0.0.1:8090/complete", {"input": "meteo posizione"})])
         online, busy, last = w.snapshot()
         self.assertEqual((online, busy, last.chiamate), (True, False, ("get_weather(city=Ventotene)",)))
         self.assertEqual(w.stato(), "pronto")

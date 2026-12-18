@@ -106,13 +106,13 @@ def draw(cv: Canvas, b: Box, app: App, now: datetime) -> None:
         cv.qr(panel, moduli)
     else:
         acceso = w.stato == "acceso"
-        bg = "orange" if acceso else "panel"
-        cv.rect(panel, bg, None if acceso else "line")   # pieno: il cursore lampeggia sul fondo
+        bg = "panel"
+        cv.rect(panel, bg, "orange" if acceso else "line", cv.stroke if acceso else cv.line)
         f = fit(">_", "mono", 700, panel.w * 0.62, panel.h * 0.4)
         cx, cy = panel.x + panel.w / 2, panel.y + panel.h / 2 - cv.px(4)
-        cv.text((cx, cy), ">_", f, "ink" if acceso else "line", "mm")
+        cv.text((cx, cy), ">_", f, "orange" if acceso else "line", "mm")
         if acceso:
-            cv.label((cx, panel.bottom - pad), "tocca: qr", "ink", "md", small=True)
+            cv.label((cx, panel.bottom - pad), "tocca: qr", "tan", "md", small=True)
             left, top, right, bottom = f.getbbox(">_", anchor="mm")
             x0 = cx + left + f.getlength(">")
             cv.add_fx("blink", (x0, cy + top, cx + right + cv.px(1), cy + bottom + cv.px(1)), bg=bg)

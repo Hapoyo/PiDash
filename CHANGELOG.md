@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2.0.0 — 2026-12-18
+- **Needle: "meteo posizione"**: il primo tasto di prova non è più "meteo a ventotene" ma "meteo posizione", che
+  mostra il meteo del luogo del dashboard (GPS → Wi-Fi → IP, o quello fisso in `location`).
+- Rifiniture: riga della sveglia più contenuta, bottoni delle schede in Impostazioni su due righe con testo
+  leggibile, icona del terminale in vetro scuro con prompt arancio, due punti dell'orologio senza macchia.
 - **Terminale: file più immediati sul telefono**: percorso a briciole toccabili, "‹" e swipe dal bordo per
   tornare su, cartelle che si aprono subito, filtro mentre si scrive, ultima cartella ricordata per dispositivo,
   un solo "+" per caricare, creare una cartella o andare a un percorso.

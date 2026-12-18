@@ -302,7 +302,8 @@ class Canvas:
         if box.h < 2 * pad + 2 * lab_h + self.gap:  # riga unica: etichetta … numero
             self.label((box.x + pad, box.y + box.h / 2), label, sec, "lm")
             room = box.w - 2 * pad - round(self.f_label.getlength(label.lower())) - self.gap
-            num = Box(box.right - pad - room, box.y + pad // 2, room, box.h - pad)
+            alto = round((box.h - pad) * 0.8)   # più basso del pannello: non tocca i bordi
+            num = Box(box.right - pad - room, box.y + (box.h - alto) // 2, room, alto)
             self.big(num, value, ink, anchor="rs", pos=(box.right - pad, num.bottom), ref=ref,
                      slot=slot, bg=fill, live=live)
             return

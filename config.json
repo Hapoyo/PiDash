@@ -129,7 +129,7 @@
        "luci": [{"stanza": "soggiorno", "percentuale": 15, "temperatura": "calda"}]}
     ],
     "queries": [
-      "meteo a ventotene",
+      "meteo posizione",
       "timer 5 minuti",
       "apri la pagina sistema",
       "vai alla home"

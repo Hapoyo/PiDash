@@ -34,7 +34,7 @@ DEFAULTS: dict[str, Any] = {
     "needle": {"url": "http://127.0.0.1:8090", "timeout_s": 15, "reset": True,
                "esegui": True, "soglia": 0.6, "soglia_pagine": 0.35, "soglia_luci": 0.4,
                "naviga": True, "regole": True, "azioni": [],
-               "queries": ["meteo a ventotene", "timer 5 minuti", "apri la pagina sistema",
+               "queries": ["meteo posizione", "timer 5 minuti", "apri la pagina sistema",
                            "vai alla home"]},
     "github": {"utente": "", "token": "", "repos": [], "max_repo": 4, "refresh_min": 15,
                "fermo_giorni": 14, "file": "PROSSIMO.md", "timeout_s": 10, "cache_dir": "out",

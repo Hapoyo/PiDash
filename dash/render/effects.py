@@ -21,12 +21,12 @@ if TYPE_CHECKING:
 SIGLA = "Pi-Dash"  # nome scritto dalla sequenza di avvio
 
 
-def draw_fx(cv: Canvas, e: Fx, t: float) -> None:
+def draw_fx(cv: Canvas, e: Fx, t: float, base: Image.Image | None = None) -> None:
     """Effetto continuo registrato durante il disegno della pagina."""
     x0, y0, x1, y1 = e.box
     if e.kind == "blink":        # due punti: mezzo secondo sì, mezzo no
         if t % 1.0 >= 0.5:
-            cv.d.rectangle(e.box, fill=cv.c[e.bg])
+            clear(cv, e.box, e.bg, base)  # sfondo sfumato: si copia dalla pagina base, non un colore piatto
     elif e.kind == "pulse":      # alone che si allarga e sfuma attorno alla sfera
         k = ((t / 2.2) + e.phase) % 1.0
         cx, cy, r = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2

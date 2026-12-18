@@ -164,7 +164,7 @@ def _citta_meteo(app: App, args: dict[str, Any], frase: str) -> Esito:
     assert isinstance(widget, WeatherWidget)
     if not citta:
         widget.clear_city()
-        return "meteo del dashboard", "weather"
+        return "meteo della posizione", "weather"
     try:
         trovata = geocode(citta, timeout=GEOCODING_S)
     except NET_ERRORS as exc:

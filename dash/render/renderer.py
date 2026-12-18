@@ -102,7 +102,7 @@ class CyberRenderer:
             return base
         cv = Canvas(base.copy(), self.c, u)
         for e in fx:
-            effects.draw_fx(cv, e, t)
+            effects.draw_fx(cv, e, t, base)
         frame_no = int(t * motion.fps)
         for slot, progress, keep in decodes:
             effects.draw_decode(cv, slot, progress, keep, frame_no, base)

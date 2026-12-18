@@ -46,6 +46,13 @@ class TestFrasiMeteo(unittest.TestCase):
         self.assertIsNone(chiama("che tempo fa a Roma"))
 
 
+class TestMeteoPosizione(unittest.TestCase):
+    """Il bottone di Needle "meteo posizione" riporta la scheda al luogo del dashboard."""
+
+    def test_phrase_returns_to_dashboard_location(self) -> None:
+        self.assertEqual(frasi.meteo("meteo posizione"), [("set_weather_city", {"city": ""})])
+
+
 class TestAzioneMeteo(unittest.TestCase):
     def _app(self) -> App:
         cfg = td.make_cfg()
@@ -92,7 +99,7 @@ class TestAzioneMeteo(unittest.TestCase):
         app = self._app()
         wx = self._wx(app)
         wx.set_city(*FORLI)
-        self.assertEqual(azioni.esegui(app, "set_weather_city", {"city": ""}), "meteo del dashboard")
+        self.assertEqual(azioni.esegui(app, "set_weather_city", {"city": ""}), "meteo della posizione")
         self.assertEqual(wx.city(), "")
         self.assertEqual(wx.place(), wx.location.snapshot())
 
