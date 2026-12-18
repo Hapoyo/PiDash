@@ -175,6 +175,26 @@ def _citta_meteo(app: App, args: dict[str, Any], frase: str) -> Esito:
     return f"meteo di {trovata[0].lower()}", "weather"
 
 
+def _tasto(aggiungi: bool) -> Azione:
+    """"Aggiungi/togli il tasto …": cambia i tasti di prova di Needle e li salva in config.local.json."""
+    def azione(app: App, args: dict[str, Any], frase: str) -> Esito:
+        testo = str(args.get("text") or "").strip()
+        if not testo:
+            raise AzioneError("quale tasto?")
+        widget = app.needle()
+        try:
+            if aggiungi:
+                widget.add_query(testo)
+                esito = f"tasto «{testo}» aggiunto"
+            else:
+                esito = f"tasto «{widget.remove_query(testo)}» tolto"
+        except ValueError as exc:
+            raise AzioneError(str(exc)) from exc
+        app.save_queries(widget)
+        return esito, ""
+    return azione
+
+
 # --- luci Philips Hue -------------------------------------------------------
 def _verso(frase: str) -> bool:
     """Accendere o spegnere: lo decide il verbo della frase, non il modello.
@@ -318,6 +338,8 @@ AZIONI: dict[str, Azione] = {
     "set_alarm": _sveglia,
     "get_weather": _meteo,
     "set_weather_city": _citta_meteo,
+    "add_needle_button": _tasto(True),
+    "remove_needle_button": _tasto(False),
     **{f"open_{chiave}": _apri(kind, nome) for chiave, (kind, nome) in PAGINE.items()},
 }
 
@@ -325,7 +347,7 @@ AZIONI: dict[str, Azione] = {
 # Funzioni che solo l'interprete di frasi (`frasi.py`) e le azioni personalizzate chiamano: il modello
 # non le conosce, quindi non stanno in needle/tools.json.
 SOLO_REGOLE = frozenset({"start_timer", "stop_timer", "pause_timer", "resume_timer", "delete_alarm",
-                         "lights", "set_weather_city"})
+                         "lights", "set_weather_city", "add_needle_button", "remove_needle_button"})
 
 
 def categoria(nome: str) -> str:

@@ -40,7 +40,9 @@ def hits(b: Box, widget: Any, u: float) -> list[tuple[Box, str]]:
     bot è un bottone (QR del telefono) solo se la pagina "premi e parla" è accesa."""
     panel, grid = _geometry(b, u)
     n = len(widget.queries)
-    out = [(cb, f"q:{i}") for i, cb in enumerate(chips(grid, n, u, per_row=1 if n <= 4 else 2))]
+    riga = Box(b.x, b.y, round(b.w * 0.72), px(LABEL_H, u) + px(GRID.gap, u))
+    out = [(riga, "sug")] if widget.suggerimento() else []
+    out += [(cb, f"q:{i}") for i, cb in enumerate(chips(grid, n, u, per_row=1 if n <= 4 else 2))]
     return out + ([(panel, "qr")] if widget.voce_url else [])
 
 
@@ -52,8 +54,11 @@ def draw(cv: Canvas, b: Box, app: App, now: datetime) -> None:
     # intestazione: a sinistra cosa ha fatto il dashboard con l'ultima frase, a destra lo stato
     esito = last.esito if last else ""
     qr = w.qr_moduli() if w.qr_visibile() else []
+    sug = w.suggerimento()
     if qr:
         cv.label((b.x, b.y), "inquadra con il telefono e parla", "cream", bold=True)
+    elif sug:   # proposta dell'ora: un tocco sulla riga la esegue
+        cv.label((b.x, b.y), f"{now:%H:%M} · {sug}? tocca", "amber", bold=True)
     elif esito:
         cv.label((b.x, b.y), "→ " + esito, "cream", bold=True)
     elif last is None:
@@ -76,7 +81,7 @@ def draw(cv: Canvas, b: Box, app: App, now: datetime) -> None:
         bot.draw(cv, mascotte, umore, 0.0, bg)
         cv.add_fx("bot", mascotte.rect, bg=bg, extra=(float(bot.MOODS.index(umore)),))
     # frasi da provare: la scelta da tastiera ha il bordo ambra, l'ultima toccata è rosa
-    boxes = [h for h in hits(b, w, cv.u) if h[1] != "qr"]
+    boxes = [h for h in hits(b, w, cv.u) if h[1].startswith("q:")]
     if not boxes:
         return
     cw, ch = boxes[0][0].w, boxes[0][0].h

@@ -348,6 +348,27 @@ def meteo(frase: str) -> list[Chiamata] | None:
     return [("set_weather_city", {"city": citta})]
 
 
+# --- tasti di prova di Needle ----------------------------------------------------------
+TASTO = re.compile(r"^\W*(?:(aggiungi|metti|crea|inserisci)|(togli|rimuovi|elimina|cancella))\s+"
+                   r"(?:(?:un|il|lo|quel|questo)\s+)?(?:nuovo\s+)?(?:tasto|bottone|pulsante)\s+(.+?)\W*$",
+                   re.IGNORECASE)
+TASTO_MAX = 40
+
+
+def tasti(frase: str) -> list[Chiamata] | None:
+    """"Aggiungi il tasto accendi la cucina", "togli il tasto timer 5 minuti" (o "togli il tasto 2").
+
+    Il testo del tasto è una frase che Needle capirà quando lo si tocca: non viene interpretata qui.
+    """
+    trovato = TASTO.match(frase.strip())
+    if not trovato:
+        return None
+    testo = " ".join(re.sub(r"[\"“”«»]", " ", trovato.group(3)).split())
+    if not testo or len(testo) > TASTO_MAX:
+        return None
+    return [("add_needle_button" if trovato.group(1) else "remove_needle_button", {"text": testo})]
+
+
 # --- timer e sveglie -------------------------------------------------------------------
 def _verbi(p: list[str], radici: tuple[str, ...]) -> bool:
     return any(w.startswith(radici) for w in p)
@@ -429,6 +450,9 @@ def interpreta(frase: str, voci: list[dict[str, Any]] | None = None,
     p = parole(frase)
     if not p:
         return None
+    chiamate = tasti(frase)
+    if chiamate:
+        return chiamate
     if voci:
         chiamate = personalizzata(p, voci)
         if chiamate:
@@ -445,4 +469,4 @@ def interpreta(frase: str, voci: list[dict[str, Any]] | None = None,
 
 
 __all__ = ["COLORI", "TEMPERATURE", "azione_chiamate", "durata", "giorni", "interpreta", "luci",
-           "numero", "orario", "parole", "personalizzata"]
+           "numero", "orario", "parole", "personalizzata", "tasti"]

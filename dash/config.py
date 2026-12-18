@@ -35,7 +35,11 @@ DEFAULTS: dict[str, Any] = {
                "esegui": True, "soglia": 0.6, "soglia_pagine": 0.35, "soglia_luci": 0.4,
                "naviga": True, "regole": True, "azioni": [],
                "queries": ["meteo posizione", "timer 5 minuti", "apri la pagina sistema",
-                           "vai alla home"]},
+                           "vai alla home"],
+               "suggerimenti": [
+                   {"dalle": "07:00", "alle": "10:00", "frase": "meteo posizione"},
+                   {"dalle": "18:30", "alle": "23:00", "frase": "accendi il soggiorno"},
+                   {"dalle": "23:30", "alle": "02:00", "frase": "spegni tutte le luci"}]},
     "github": {"utente": "", "token": "", "repos": [], "max_repo": 4, "refresh_min": 15,
                "fermo_giorni": 14, "file": "PROSSIMO.md", "timeout_s": 10, "cache_dir": "out",
                "demo": False},
@@ -122,6 +126,7 @@ def validate(cfg: dict[str, Any], known_widgets: set[str]) -> None:
     qs = nd.get("queries")
     if not isinstance(qs, list) or not 1 <= len(qs) <= 6 or not all(isinstance(q, str) for q in qs):
         raise ConfigError("needle.queries deve essere una lista da 1 a 6 frasi")
+    _valida_suggerimenti(nd.get("suggerimenti"))
     vo = cfg["voce"]
     if isinstance(vo.get("porta"), bool) or not isinstance(vo.get("porta"), int) \
             or not 0 <= vo["porta"] <= 65535:
@@ -255,6 +260,29 @@ def _valida_terminale(te: dict[str, Any]) -> None:
 
 def _intero(v: Any, minimo: int, massimo: int) -> bool:
     return isinstance(v, int) and not isinstance(v, bool) and minimo <= v <= massimo
+
+
+def _ora(v: Any) -> bool:
+    """"HH:MM" valido."""
+    if not isinstance(v, str) or len(v) != 5 or v[2] != ":" or not (v[:2] + v[3:]).isdigit():
+        return False
+    return int(v[:2]) < 24 and int(v[3:]) < 60
+
+
+def _valida_suggerimenti(voci: Any) -> None:
+    """`needle.suggerimenti`: finestre orarie (anche a cavallo di mezzanotte) con la frase proposta."""
+    if not isinstance(voci, list) or len(voci) > 12:
+        raise ConfigError("needle.suggerimenti deve essere una lista di al massimo 12 voci")
+    for i, v in enumerate(voci, 1):
+        dove = f"needle.suggerimenti[{i}]"
+        if not isinstance(v, dict) or not _ora(v.get("dalle")) or not _ora(v.get("alle")):
+            raise ConfigError(f"{dove} vuole dalle e alle nel formato HH:MM")
+        if v["dalle"] == v["alle"]:
+            raise ConfigError(f"{dove}: dalle e alle non possono coincidere")
+        if not isinstance(v.get("frase"), str) or not v["frase"].strip():
+            raise ConfigError(f"{dove}.frase manca")
+        if "testo" in v and not isinstance(v["testo"], str):
+            raise ConfigError(f"{dove}.testo deve essere una stringa")
 
 
 def _valida_azioni(azioni: Any) -> None:

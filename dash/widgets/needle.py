@@ -14,7 +14,7 @@ import threading
 import time
 from collections.abc import Hashable
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Callable
 from urllib import error, request
 from urllib.parse import urlsplit
@@ -24,6 +24,7 @@ from .base import Widget
 
 log = logging.getLogger(__name__)
 
+MAX_TASTI = 6   # tasti di prova (come `needle.queries` in config)
 CHECK_S = 5.0   # ogni quanto si controlla che il servizio sia raggiungibile
 FLASH_S = 0.3   # evidenza dell'ultima frase toccata
 ESITO_MAX = 40  # caratteri dell'esito che stanno nell'intestazione a 480 px
@@ -99,6 +100,9 @@ class NeedleWidget(Widget):
         self.soglia_luci = float(cfg.get("soglia_luci", 0.4))       # e per le luci (con controlli sul testo)
         self.naviga = bool(cfg.get("naviga", True))   # dopo l'azione si apre la pagina interessata
         self.regole = bool(cfg.get("regole", True))   # timer, sveglie e luci capiti dal codice, non dal modello
+        self.suggerimenti: list[dict[str, Any]] = [dict(v) for v in cfg.get("suggerimenti") or []]
+        self._sug: dict[str, Any] | None = None       # il suggerimento attivo adesso
+        self._sug_fatto: tuple[int, Any] | None = None  # (voce, giorno) già toccato
         self.azioni: list[dict[str, Any]] = [dict(a) for a in cfg.get("azioni") or []]
         self.stanze: frasi.Stanze | None = None       # nomi delle stanze Hue, li dà App
         self.umore_forzato = ""                       # anteprime e test: fissa la faccia del bot
@@ -120,6 +124,31 @@ class NeedleWidget(Widget):
         self._hit = -1
         self._hit_at = -FLASH_S
         self.demo = False
+
+    def add_query(self, text: str) -> None:
+        """Aggiunge un tasto di prova in fondo; ValueError se è già presente o sono troppi."""
+        text = " ".join(text.split())
+        if any(frasi.normalizza(q) == frasi.normalizza(text) for q in self.queries):
+            raise ValueError(f"il tasto «{text}» c'è già")
+        if len(self.queries) >= MAX_TASTI:
+            raise ValueError(f"i tasti sono già {MAX_TASTI}: toglierne uno prima")
+        self.queries.append(text)
+
+    def remove_query(self, text: str) -> str:
+        """Toglie il tasto con questo testo (o il numero, da 1); ValueError se non c'è. Dà il testo tolto."""
+        text = " ".join(text.split())
+        if text.isdigit() and 1 <= int(text) <= len(self.queries):
+            i = int(text) - 1
+        else:
+            i = next((n for n, q in enumerate(self.queries)
+                      if frasi.normalizza(q) == frasi.normalizza(text)), -1)
+        if i < 0:
+            raise ValueError(f"nessun tasto «{text}»")
+        if len(self.queries) <= 1:
+            raise ValueError("deve restare almeno un tasto")
+        tolto = self.queries.pop(i)
+        self.idx = min(self.idx, len(self.queries) - 1)
+        return tolto
 
     def load_demo(self) -> None:
         """Stato fisso per le anteprime: servizio acceso e una risposta già arrivata."""
@@ -182,13 +211,37 @@ class NeedleWidget(Widget):
             self._qr = (self.voce_url, moduli)
         return self._qr[1]
 
+    def aggiorna_suggerimento(self, now: datetime) -> None:
+        """Sceglie il suggerimento della fascia oraria in corso (il primo che vale); None se non ce n'è
+        o se è già stato toccato oggi. Una fascia a cavallo di mezzanotte appartiene al giorno in cui è iniziata."""
+        self._sug = None
+        minuti = now.hour * 60 + now.minute
+        for i, v in enumerate(self.suggerimenti):
+            da = int(v["dalle"][:2]) * 60 + int(v["dalle"][3:])
+            a = int(v["alle"][:2]) * 60 + int(v["alle"][3:])
+            if da < a:
+                dentro, giorno = da <= minuti < a, now.date()
+            else:
+                dentro = minuti >= da or minuti < a
+                giorno = now.date() if minuti >= da else now.date() - timedelta(days=1)
+            if dentro and self._sug_fatto != (i, giorno):
+                self._sug = {**v, "_i": i, "_giorno": giorno}
+                return
+
+    def suggerimento(self) -> str:
+        """Testo del suggerimento attivo ("" se nessuno): la frase, o `testo` se la voce lo dà."""
+        v = self._sug
+        return "" if v is None else str(v.get("testo") or v["frase"]).strip()
+
     def state_key(self, now: datetime) -> Hashable:
+        self.aggiorna_suggerimento(now)
         online, busy, last = self.snapshot()
-        return (online, busy, last, self.idx, self.flashing(), self.umore(), self.voce_url,
+        return (self.suggerimento(), online, busy, last, self.idx, self.flashing(), self.umore(), self.voce_url,
                 self.qr_visibile())
 
     # --- rete ------------------------------------------------------------
     def update(self, now: datetime) -> None:
+        self.aggiorna_suggerimento(now)
         if self.demo or self._checking or self._clock() - self._checked < CHECK_S:
             return
         self._checking = True
@@ -311,6 +364,12 @@ class NeedleWidget(Widget):
     def on_hit(self, hit: str, now: datetime) -> None:
         if hit == "qr":           # tocco sul bot: QR della pagina del telefono, e ritorno
             self.mostra_qr = not self.mostra_qr and bool(self.voce_url)
+            return
+        if hit == "sug":          # tocco sulla riga del suggerimento: lo esegue, e per oggi non si ripropone
+            v = self._sug
+            if v is not None and self.chiedi(str(v["frase"])):
+                self._sug_fatto = (v["_i"], v["_giorno"])
+                self._sug = None
             return
         kind, _, arg = hit.partition(":")
         if kind == "q" and arg.isdigit() and self.queries:

@@ -225,6 +225,11 @@ class App:
         self.cfg["alarm"]["alarms"] = [a.to_cfg() for a in widget.alarms]
         self._save_local({"alarm": {"alarms": self.cfg["alarm"]["alarms"]}}, "sveglie")
 
+    def save_queries(self, widget: NeedleWidget) -> None:
+        """Salva i tasti di prova di Needle in config.local.json."""
+        self.cfg.setdefault("needle", {})["queries"] = list(widget.queries)
+        self._save_local({"needle": {"queries": list(widget.queries)}}, "tasti di Needle")
+
     def remove_page(self, key: str) -> None:
         """Toglie una pagina creata in precedenza; l'ultima rimasta non si può togliere."""
         idx = next((i for i, p in enumerate(self.pages) if p.key == key), None)

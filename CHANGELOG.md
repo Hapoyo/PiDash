@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2.0.0 — 2026-12-18
+- **Needle cambia i propri tasti**: "aggiungi il tasto accendi la cucina", "togli il tasto timer 5 minuti" (o "togli
+  il tasto 2"). Al massimo 6 tasti, ne resta sempre uno; la lista è salvata in `config.local.json` (`needle.queries`).
 - **Needle: "meteo posizione"**: il primo tasto di prova non è più "meteo a ventotene" ma "meteo posizione", che
   mostra il meteo del luogo del dashboard (GPS → Wi-Fi → IP, o quello fisso in `location`).
 - Rifiniture: riga della sveglia più contenuta, bottoni delle schede in Impostazioni su due righe con testo
