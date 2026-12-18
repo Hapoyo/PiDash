@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2.0.0 — 2026-12-18
+- **Wi-Fi: nuovo tentativo automatico all'avvio**: se dopo `wifi.attesa_s` (30 s) il Pi non è collegato,
+  riprova fino a `wifi.tentativi` (5) volte con pause crescenti, avvisando nella riga di stato delle
+  Impostazioni; `wifi.auto: false` lo spegne. Il bottone "wi-fi" resta come riserva.
 - **Redesign in stile iOS 26 scuro**: fondo nero, schede piatte con angoli grandi (`GRID.radius` 16),
   palette con i colori di sistema iOS (stessi nomi di prima, più `blue` e `green`; `pink` è il rosso di sistema).
 - **Barra delle schede in basso** al posto dello schedario a linguette e cartelle: una capsula a tutta

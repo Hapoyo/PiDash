@@ -10,10 +10,14 @@ Il Pi 3 Model B vede solo il 2,4 GHz: se la rete compare solo a 5 GHz, o non com
 """
 from __future__ import annotations
 
+import logging
 import os
 import re
 import subprocess
+import time
 from typing import Callable
+
+log = logging.getLogger(__name__)
 
 # (comando) → (codice di uscita, testo di uscita e di errore); si sostituisce nei test
 Esegui = Callable[[list[str]], "tuple[int, str]"]
@@ -125,6 +129,42 @@ def riconnetti(esegui: Esegui = _esegui) -> str:
         raise WifiError(f"collegamento non riuscito: {_riassunto(testo)}")
     codice, testo = esegui(["nmcli", "-g", "IP4.ADDRESS", "device", "show", dispositivo])
     return testo.splitlines()[0].split("/")[0] if codice == 0 and testo.strip() else ""
+
+
+def connesso(esegui: Esegui = _esegui) -> bool:
+    """True se l'interfaccia Wi-Fi è collegata a una rete (stato NetworkManager 100)."""
+    dispositivo = _dispositivo(esegui)
+    codice, testo = esegui(["nmcli", "-g", "GENERAL.STATE", "device", "show", dispositivo])
+    return codice == 0 and testo.strip().startswith("100")
+
+
+def assicura(esegui: Esegui = _esegui, attesa_s: float = 30.0, tentativi: int = 5,
+             pausa_max_s: float = 120.0, dormi: Callable[[float], bool] = time.sleep,
+             avviso: Callable[[str], None] = lambda testo: None) -> bool:
+    """All'avvio: se il Wi-Fi non si è agganciato da solo, riprova con pause crescenti.
+
+    Aspetta `attesa_s` (NetworkManager di norma si collega da sé), poi fino a `tentativi` volte
+    controlla e, se serve, chiama `riconnetti`; la pausa raddoppia fino a `pausa_max_s`. `dormi`
+    torna True se va interrotto (chiusura del programma). Torna True se alla fine è collegato.
+    Senza NetworkManager (WifiError nel controllo) esce subito, senza disturbare.
+    """
+    pausa = attesa_s
+    for n in range(1, tentativi + 1):
+        if dormi(pausa):
+            return False
+        try:
+            if connesso(esegui):
+                return True
+            avviso(f"wi-fi assente: tentativo {n}/{tentativi}")
+            riconnetti(esegui)
+            return True
+        except WifiError as exc:
+            if "nessuna interfaccia" in str(exc) or "non trovato" in str(exc):
+                return False  # niente Wi-Fi o niente nmcli: non c'è nulla da riprovare
+            log.warning("wi-fi: tentativo %d/%d non riuscito: %s", n, tentativi, exc)
+        pausa = min(pausa * 2, pausa_max_s)
+    avviso("wi-fi assente: tocca wi-fi nelle impostazioni")
+    return False
 
 
 def aggiorna(ssid: str, password: str, esegui: Esegui = _esegui, root: bool | None = None) -> str:

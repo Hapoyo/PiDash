@@ -244,3 +244,50 @@ class TestComando(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAssicura(unittest.TestCase):
+    """Riprova automatica all'avvio: niente attese né comandi veri."""
+
+    def _esegui(self, stati: list[str], connect_ok: bool = True):
+        chiamate: list[list[str]] = []
+
+        def esegui(cmd: list[str]) -> tuple[int, str]:
+            chiamate.append(cmd)
+            if cmd[:3] == ["nmcli", "-t", "-f"]:
+                return 0, "wlan0:wifi"
+            if "GENERAL.STATE" in cmd:
+                return 0, stati.pop(0) if len(stati) > 1 else stati[0]
+            if cmd[:3] == ["nmcli", "device", "connect"]:
+                return (0, "ok") if connect_ok else (1, "Error: nessuna rete")
+            if "IP4.ADDRESS" in cmd:
+                return 0, "192.168.1.9/24"
+            return 0, ""
+        return esegui, chiamate
+
+    def test_already_connected_does_nothing(self) -> None:
+        esegui, chiamate = self._esegui(["100 (connesso)"])
+        self.assertTrue(wifi.assicura(esegui, dormi=lambda s: False))
+        self.assertFalse(any(c[:3] == ["nmcli", "device", "connect"] for c in chiamate))
+
+    def test_retries_when_not_connected(self) -> None:
+        esegui, chiamate = self._esegui(["30 (scollegato)"])
+        avvisi: list[str] = []
+        self.assertTrue(wifi.assicura(esegui, dormi=lambda s: False, avviso=avvisi.append))
+        self.assertTrue(any(c[:3] == ["nmcli", "device", "connect"] for c in chiamate))
+        self.assertIn("tentativo 1/5", avvisi[0])
+
+    def test_gives_up_with_growing_pauses(self) -> None:
+        esegui, _ = self._esegui(["30 (scollegato)"], connect_ok=False)
+        pause: list[float] = []
+        avvisi: list[str] = []
+        ok = wifi.assicura(esegui, attesa_s=10, tentativi=4, pausa_max_s=30,
+                           dormi=lambda s: pause.append(s) or False, avviso=avvisi.append)
+        self.assertFalse(ok)
+        self.assertEqual(pause, [10, 20, 30, 30])
+        self.assertIn("tocca wi-fi", avvisi[-1])
+
+    def test_stops_when_interrupted(self) -> None:
+        esegui, chiamate = self._esegui(["30 (scollegato)"])
+        self.assertFalse(wifi.assicura(esegui, dormi=lambda s: True))
+        self.assertEqual(chiamate, [])

@@ -1,4 +1,4 @@
-"""Dashboard in esecuzione: pagine dello schedario, eventi, ciclo di aggiornamento."""
+"""Dashboard in esecuzione: pagine (schede), eventi, ciclo di aggiornamento."""
 from __future__ import annotations
 
 import logging
@@ -38,7 +38,7 @@ NOTICE_S = 4.0      # durata dei messaggi brevi nelle Impostazioni
 
 @dataclass
 class Page:
-    """Una cartella dello schedario: nome sulla linguetta e widget che ne fornisce i dati."""
+    """Una scheda: nome sulla barra delle schede e widget che ne fornisce i dati."""
     name: str
     widget: Widget
     key: str = ""      # identificatore univoco (es. "timer#2"): più pagine dello stesso tipo
@@ -312,6 +312,20 @@ class App:
         self._wifi_thread = threading.Thread(target=self._run_wifi, name="wifi", daemon=True)
         self._wifi_thread.start()
 
+    def _start_wifi_watch(self) -> None:
+        """All'avvio sul Raspberry: se il Wi-Fi non si aggancia da solo, lo riprova in automatico."""
+        wf = self.cfg.get("wifi") or {}
+        if self.cfg["display"]["driver"] != "fb" or not wf.get("auto"):
+            return
+
+        def lavora() -> None:
+            esegui = (self.wifi_esegui,) if self.wifi_esegui else ()
+            if wifi.assicura(*esegui, attesa_s=wf["attesa_s"], tentativi=wf["tentativi"],
+                             dormi=self._stop.wait, avviso=self.notify):
+                log.info("wi-fi collegato")
+
+        threading.Thread(target=lavora, name="wifi-auto", daemon=True).start()
+
     def _run_wifi(self) -> None:
         try:
             ip = wifi.riconnetti(self.wifi_esegui) if self.wifi_esegui else wifi.riconnetti()
@@ -378,7 +392,7 @@ class App:
         self.page_idx = idx % len(self.pages)
 
     def handle_tap(self, tap: Tap, now: datetime) -> None:
-        """Linguetta → apre quella cartella; bottone → la sua azione; resto → azione del widget."""
+        """Scheda della barra → apre quella pagina; bottone → la sua azione; resto → azione del widget."""
         if self.motion.boot_start is not None:
             self.motion.skip_boot()
             return
@@ -500,6 +514,7 @@ class App:
         idle = self.cfg["display"]["tick_s"]
         if not once:
             self.motion.start(clock())
+            self._start_wifi_watch()
         while not self._stop.is_set():
             t = clock()
             self.step(datetime.now(), t, animate=not once)

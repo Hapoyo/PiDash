@@ -4,7 +4,7 @@ Tre livelli (`motion.livello`):
 - "off":    nessuna animazione, schermo aggiornato solo quando cambia un dato;
 - "eventi": animazioni brevi sugli eventi — avvio, cambio pagina, numeri che cambiano;
 - "pieno":  in più gli effetti continui (sfere che pulsano, due punti che lampeggiano,
-            radar sulla bussola, cursore sui grafici, spia della linguetta).
+            radar sulla bussola, cursore sui grafici).
 
 Tutto dipende da un tempo `t` in secondi (monotono) passato dall'esterno: i test e le anteprime
 usano tempi fissi.
@@ -59,7 +59,7 @@ class Slot:
 @dataclass(frozen=True)
 class Fx:
     """Effetto continuo registrato durante il disegno (livello "pieno")."""
-    kind: str                     # "pulse", "blink", "led", "outline"
+    kind: str                     # "pulse", "blink", "outline"
     box: tuple[int, int, int, int]
     color: str = "cream"
     bg: str = "panel"

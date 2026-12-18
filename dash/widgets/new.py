@@ -1,4 +1,4 @@
-"""Scheda Impostazioni (linguetta con l'ingranaggio): schede, luminosità, touch, spegnimento.
+"""Scheda Impostazioni (ingranaggio nella barra): schede, luminosità, touch, spegnimento.
 
 Ogni voce delle schede fa da interruttore: se la scheda non c'è la aggiunge, se c'è la toglie,
 quindi una sola scheda per tipo. Col tocco ogni bottone agisce subito; coi tasti A esegue la
@@ -14,7 +14,7 @@ from typing import Any, Callable
 
 from .base import Widget
 
-# Nome della linguetta proposto per ogni tipo di widget (senza numero).
+# Nome della scheda proposto per ogni tipo di widget (senza numero).
 ETICHETTE: dict[str, str] = {
     "timer": "Timer",
     "alarm": "Sveglia",

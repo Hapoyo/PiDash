@@ -103,6 +103,10 @@ radio e fa `nmcli device connect`), senza toccare nome e password; l'esito, con 
 nella riga di stato. Non usa `sudo`: l'utente del dashboard è nel gruppo `netdev` (di serie sul Raspberry Pi OS;
 verifica con `groups`). Per cambiare rete o password serve invece il comando sopra.
 
+**Tentativo automatico.** All'avvio, se dopo 30 s il Pi non è collegato, il dashboard riprova da solo (fino a 5
+volte, pause crescenti) e lo scrive nella riga di stato delle Impostazioni. Si regola con `wifi.attesa_s`,
+`wifi.tentativi` e si spegne con `wifi.auto: false` in `config.local.json`.
+
 La rete si salva anche quando non si vede ancora (router spento): il Pi si collega appena compare.
 Se scrivi una password sbagliata il profilo resta salvato e il comando lo dice: rilancialo. Con
 cavo e Wi-Fi insieme il cavo ha la precedenza: per provare il Wi-Fi davvero scollega il cavo, aspetta

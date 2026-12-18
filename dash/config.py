@@ -42,6 +42,7 @@ DEFAULTS: dict[str, Any] = {
     "new": {"tipi": ["timer", "alarm", "needle", "github", "terminale"]},
     "voce": {"porta": 0, "host": "0.0.0.0", "cert": "", "key": "", "token": ""},
     "terminale": {"porta": 0, "host": "0.0.0.0", "locale": True, "token": "", "dispositivi": []},
+    "wifi": {"auto": True, "attesa_s": 30, "tentativi": 5},
     "motion": {"livello": "pieno", "fps": 8, "avvio": True},
     "backlight": {"level": 100, "mode": "auto"},
     "power": {"cmd": ["sudo", "-n", "/usr/bin/systemctl", "poweroff"], "monitor": True,
@@ -94,6 +95,11 @@ def validate(cfg: dict[str, Any], known_widgets: set[str]) -> None:
     cmd = cfg["power"].get("cmd")
     if cmd is not None and (not isinstance(cmd, list) or not all(isinstance(c, str) for c in cmd)):
         raise ConfigError("power.cmd deve essere una lista di stringhe (o null per disattivarlo)")
+    wf = cfg["wifi"]
+    if not isinstance(wf.get("attesa_s"), (int, float)) or not 0 <= wf["attesa_s"] <= 600:
+        raise ConfigError("wifi.attesa_s deve essere un numero fra 0 e 600")
+    if not isinstance(wf.get("tentativi"), int) or not 1 <= wf["tentativi"] <= 20:
+        raise ConfigError("wifi.tentativi deve essere un intero fra 1 e 20")
     mo = cfg["motion"]
     if mo.get("livello") not in ("off", "eventi", "pieno"):
         raise ConfigError("motion.livello deve essere 'off', 'eventi' o 'pieno'")
@@ -137,7 +143,7 @@ def validate(cfg: dict[str, Any], known_widgets: set[str]) -> None:
             raise ConfigError(f"pagina {i}: widget '{widget}' sconosciuto "
                               f"(validi: {', '.join(sorted(known_widgets))})")
         if not str(page.get("name", "")).strip():
-            raise ConfigError(f"pagina {i}: manca il nome da scrivere sulla linguetta")
+            raise ConfigError(f"pagina {i}: manca il nome da scrivere sulla scheda")
     for a in cfg["alarm"]["alarms"]:
         try:
             hh, mm = (int(p) for p in a["time"].split(":"))

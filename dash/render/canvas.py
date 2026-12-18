@@ -226,6 +226,8 @@ class Canvas:
         foot_h = self.height(self.f_small) + self.gap if foot else 0
         top = box.y + pad + lab_h + self.gap
         num = Box(box.x + pad, top, box.w - 2 * pad - reserve, box.bottom - pad - foot_h - top)
+        if foot and any(c in "gjpqy" for c in (ref or value)):  # la coda delle lettere sotto la linea
+            num = Box(num.x, num.y, num.w, num.h - round(num.h * 0.2))  # di base non tocca il dettaglio
         if num.h > self.px(10):
             self.big(num, value, "ink", ref=ref, slot=slot, bg=fill, live=live)
         if foot:

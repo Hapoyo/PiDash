@@ -27,9 +27,6 @@ def draw_fx(cv: Canvas, e: Fx, t: float) -> None:
     if e.kind == "blink":        # due punti: mezzo secondo sì, mezzo no
         if t % 1.0 >= 0.5:
             cv.d.rectangle(e.box, fill=cv.c[e.bg])
-    elif e.kind == "led":        # spia lampeggiante (non più usata dalla barra delle schede)
-        on = wave(t, 1.6) > 0.35
-        cv.d.rectangle(e.box, fill=cv.c[e.color] if on else cv.mix(e.color, e.bg, 0.8))
     elif e.kind == "pulse":      # alone che si allarga e sfuma attorno alla sfera
         k = ((t / 2.2) + e.phase) % 1.0
         cx, cy, r = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2
