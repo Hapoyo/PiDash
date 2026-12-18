@@ -71,9 +71,12 @@ STRIPE = 16  # righe per fascia nel confronto fra fotogrammi
 def dirty_bands(old: Image.Image, new: Image.Image, stripe: int = STRIPE) -> list[tuple[int, int]]:
     """Fasce di righe [y0, y1) diverse fra due fotogrammi della stessa misura."""
     diff = ImageChops.difference(old, new)
+    whole = diff.getbbox()   # un solo passaggio: fotogrammi uguali, o fascia di righe che conta
+    if whole is None:
+        return []
     w, h = new.size
     bands: list[tuple[int, int]] = []
-    for y in range(0, h, stripe):
+    for y in range(whole[1] - whole[1] % stripe, min(h, whole[3]), stripe):   # solo dove qualcosa cambia
         y1 = min(h, y + stripe)
         box = diff.crop((0, y, w, y1)).getbbox()
         if box is None:
